@@ -1,0 +1,41 @@
+# Django y dependencias principales
+Django==4.2.7
+django-environ==0.11.2
+psycopg2-binary==2.9.9
+Pillow==10.1.0
+
+# Django REST Framework para futuras APIs
+djangorestframework==3.14.0
+django-cors-headers==4.3.1
+
+# Base de datos y cache
+redis==5.0.1
+django-redis==5.4.0
+
+# Generación de PDFs
+reportlab==3.6.12
+xhtml2pdf==0.2.11
+
+# Testing
+pytest==7.4.3
+pytest-django==4.7.0
+coverage==7.3.2
+
+# Utilidades de desarrollo
+django-debug-toolbar==4.2.0
+django-extensions==3.2.3
+
+# Seguridad
+django-csp==3.7
+
+# Celery para tareas asíncronas (futuras integraciones)
+celery==5.3.4
+
+# WhatsApp API (para futuras integraciones)
+requests==2.31.0
+
+# Validación de datos
+django-filter==23.5
+
+# Internacionalización
+django-modeltranslation==0.18.12 
