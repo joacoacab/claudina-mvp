@@ -2,6 +2,8 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
 
+app_name = 'api'
+
 router = DefaultRouter()
 router.register(r'users', views.UserViewSet)
 router.register(r'categories', views.CategoryViewSet)
@@ -14,5 +16,8 @@ router.register(r'orders', views.OrderViewSet)
 
 urlpatterns = [
     path('', include(router.urls)),
-    path('auth/', include('rest_framework.urls')),
+    path('auth/user/', views.current_user, name='current_user'),
+    path('auth/login/', views.login_view, name='login'),
+    path('auth/login', views.login_view, name='login_no_slash'),  # Ruta sin barra final
+    path('auth/csrf/', views.csrf_token, name='csrf_token'),
 ] 

@@ -6,6 +6,7 @@ Pillow==10.1.0
 
 # Django REST Framework para futuras APIs
 djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.0
 django-cors-headers==4.3.1
 
 # Base de datos y cache

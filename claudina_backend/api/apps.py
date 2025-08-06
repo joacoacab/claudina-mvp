@@ -3,5 +3,5 @@ from django.apps import AppConfig
 
 class ApiConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'api'
+    name = 'claudina_backend.api'
     verbose_name = 'API' 

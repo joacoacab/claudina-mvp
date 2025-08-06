@@ -18,7 +18,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies
-COPY requirements.txt .
+COPY claudina_backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy project

@@ -57,4 +57,32 @@ restart: ## Reiniciar servicios
 	docker-compose restart
 
 status: ## Ver estado de los servicios
-	docker-compose ps 
+	docker-compose ps
+
+# Comandos del Frontend
+frontend-shell: ## Abrir shell en el contenedor frontend
+	docker-compose exec frontend sh
+
+frontend-install: ## Instalar dependencias del frontend
+	docker-compose exec frontend npm install
+
+frontend-build: ## Construir el frontend para producción
+	docker-compose exec frontend npm run build
+
+frontend-lint: ## Ejecutar linting del frontend
+	docker-compose exec frontend npm run lint
+
+setup-full: ## Configurar el proyecto completo (backend + frontend)
+	cp env.example .env
+	docker-compose build
+	docker-compose up -d
+	docker-compose exec web python manage.py migrate
+	docker-compose exec web python manage.py createsuperuser
+	docker-compose exec web python manage.py loadsampledata
+	@echo "✅ Backend configurado"
+	@echo "⏳ Esperando que el frontend se inicie..."
+	@sleep 10
+	@echo "✅ Frontend configurado"
+	@echo "🌐 URLs disponibles:"
+	@echo "   Backend Admin: http://localhost:8000/admin/"
+	@echo "   Frontend: http://localhost:3000/" 

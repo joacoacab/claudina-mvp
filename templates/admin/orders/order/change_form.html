@@ -1,0 +1,18 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block object-tools-items %}
+    {{ block.super }}
+    {% if show_pdf_buttons %}
+    <li>
+        <a href="{{ pdf_view_url }}" target="_blank" class="button" style="background: #417690; color: white; padding: 8px 12px; border-radius: 4px; text-decoration: none; margin-right: 8px;">
+            📄 Ver PDF
+        </a>
+    </li>
+    <li>
+        <a href="{{ pdf_download_url }}" download class="button" style="background: #28a745; color: white; padding: 8px 12px; border-radius: 4px; text-decoration: none;">
+            💾 Descargar PDF
+        </a>
+    </li>
+    {% endif %}
+{% endblock %} 

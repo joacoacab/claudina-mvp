@@ -76,6 +76,9 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         items_data = validated_data.pop('items')
+        # Asegurar que customer_id se convierta a customer
+        if 'customer_id' in validated_data:
+            validated_data['customer_id'] = validated_data['customer_id']
         order = Order.objects.create(**validated_data)
         
         for item_data in items_data:

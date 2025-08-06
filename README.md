@@ -1,66 +1,100 @@
 # Claudina - Sistema de Gestión Mayorista de Ropa
 
-Backend Django para un emprendimiento de ropa mayorista especializada en talles grandes. El sistema está diseñado para escalabilidad y mantenimiento profesional.
+Sistema completo para gestión mayorista de ropa especializada en talles grandes, con backend Django y frontend React/Next.js.
 
-## 🚀 Características Principales
-
-- **Gestión de Productos**: Categorías, talles, colores, stock y precios por unidad/pack
-- **Gestión de Pedidos**: Sistema completo con estados, clientes y descuento automático de stock
-- **Generación de PDFs**: Automática para pedidos con reportlab
-- **Panel de Administración**: Django Admin personalizado con filtros avanzados
-- **API REST**: Preparada para integración con frontend React
-- **Sistema de Usuarios**: Roles de administrador y operador
-- **Docker**: Entorno containerizado para desarrollo y producción
-
-## 🏗️ Arquitectura
+## 🏗️ Arquitectura del Proyecto
 
 ```
 claudina-mvp/
-├── claudina_backend/          # Configuración principal de Django
-├── users/                     # Gestión de usuarios y roles
-├── products/                  # Gestión de productos y stock
-├── orders/                    # Gestión de pedidos y clientes
-├── api/                       # API REST con DRF
-├── docker-compose.yml         # Orquestación de contenedores
-├── Dockerfile                 # Imagen de la aplicación
-├── Makefile                   # Comandos útiles para desarrollo
-├── requirements.txt           # Dependencias de Python
-└── env.example               # Variables de entorno de ejemplo
+├── 📁 Backend (Django)
+│   ├── claudina_backend/     # Configuración principal
+│   ├── users/               # Gestión de usuarios y roles
+│   ├── products/            # Gestión de productos y stock
+│   ├── orders/              # Gestión de pedidos y clientes
+│   ├── api/                 # API REST con DRF
+│   ├── templates/           # Templates HTML
+│   ├── static/              # Archivos estáticos
+│   ├── docker-compose.yml   # Orquestación Docker
+│   ├── Dockerfile          # Imagen Docker
+│   ├── Makefile            # Comandos de desarrollo
+│   └── requirements.txt    # Dependencias Python
+│
+└── 📁 Frontend (Next.js)
+    └── claudina-frontend/
+        ├── src/
+        │   ├── app/         # Páginas Next.js App Router
+        │   ├── components/  # Componentes React
+        │   ├── lib/         # Utilidades
+        │   ├── services/    # Servicios API
+        │   ├── store/       # Estado global (Zustand)
+        │   └── types/       # Tipos TypeScript
+        ├── package.json     # Dependencias Node.js
+        ├── next.config.js   # Configuración Next.js
+        ├── tailwind.config.ts # Configuración Tailwind
+        └── tsconfig.json    # Configuración TypeScript
 ```
+
+## 🚀 Características Principales
+
+### Backend (Django)
+- ✅ **Gestión de Productos**: Categorías, talles, colores, stock y precios
+- ✅ **Gestión de Pedidos**: Estados, clientes, descuento automático de stock
+- ✅ **Generación de PDFs**: Automática para pedidos con reportlab
+- ✅ **Panel de Administración**: Django Admin personalizado
+- ✅ **API REST**: Completa con DRF, filtros y paginación
+- ✅ **Sistema de Usuarios**: Roles admin/operador
+- ✅ **Docker**: Entorno containerizado
+- ✅ **Testing**: pytest con coverage
+
+### Frontend (Next.js)
+- ✅ **Autenticación**: Login con manejo de sesión
+- ✅ **Layout Responsivo**: Sidebar en desktop, menú hamburguesa en móvil
+- ✅ **Dashboard**: Estadísticas y pedidos recientes
+- ✅ **Protección de Rutas**: Autenticación requerida
+- 🚧 **Gestión de Pedidos**: En desarrollo
+- 🚧 **Gestión de Productos**: En desarrollo
+- 🚧 **Gestión de Clientes**: En desarrollo
 
 ## 🛠️ Tecnologías
 
-- **Backend**: Django 4.2.7
-- **Base de Datos**: PostgreSQL 15
-- **Cache**: Redis 7
-- **API**: Django REST Framework
-- **PDFs**: reportlab, xhtml2pdf
-- **Contenedores**: Docker & Docker Compose
-- **Testing**: pytest, coverage
+### Backend
+- **Django 4.2.7** - Framework web
+- **PostgreSQL 15** - Base de datos
+- **Redis 7** - Cache y sesiones
+- **Django REST Framework** - API REST
+- **reportlab/xhtml2pdf** - Generación de PDFs
+- **Docker & Docker Compose** - Contenedores
+- **pytest** - Testing
+
+### Frontend
+- **Next.js 14** - Framework React con App Router
+- **TypeScript** - Tipado estático
+- **Tailwind CSS** - Estilos utilitarios
+- **Zustand** - Manejo de estado
+- **React Hook Form** - Formularios
+- **Axios** - Cliente HTTP
+- **Lucide React** - Iconos
+- **Recharts** - Gráficos
 
 ## 📦 Instalación y Configuración
 
 ### Prerrequisitos
-
 - Docker y Docker Compose
+- Node.js 18+ (para desarrollo frontend)
 - Git
 
-### Configuración Inicial
+### 1. Clonar y Configurar Backend
 
-1. **Clonar el repositorio**:
 ```bash
+# Clonar el repositorio
 git clone <url-del-repositorio>
 cd claudina-mvp
-```
 
-2. **Configurar variables de entorno**:
-```bash
+# Configurar variables de entorno
 cp env.example .env
 # Editar .env con tus configuraciones
-```
 
-3. **Configurar el proyecto**:
-```bash
+# Configurar el proyecto (automático)
 make setup
 ```
 
@@ -71,7 +105,28 @@ Este comando ejecutará automáticamente:
 - Creación de superusuario
 - Carga de datos de ejemplo
 
-### Comandos Útiles
+### 2. Configurar Frontend
+
+```bash
+# Entrar al directorio del frontend
+cd claudina-frontend
+
+# Instalar dependencias
+npm install
+
+# Ejecutar en desarrollo
+npm run dev
+```
+
+### 3. Acceder al Sistema
+
+- **Backend Admin**: http://localhost:8000/admin/
+- **API REST**: http://localhost:8000/api/
+- **Frontend**: http://localhost:3000/
+
+## 🔧 Comandos Útiles
+
+### Backend (desde la raíz del proyecto)
 
 ```bash
 # Ver todos los comandos disponibles
@@ -103,9 +158,22 @@ make coverage
 
 # Cargar datos de ejemplo
 make load-sample-data
+```
 
-# Limpiar archivos temporales
-make clean
+### Frontend (desde claudina-frontend/)
+
+```bash
+# Servidor de desarrollo
+npm run dev
+
+# Construir para producción
+npm run build
+
+# Servidor de producción
+npm run start
+
+# Linting
+npm run lint
 ```
 
 ## 🗄️ Estructura de la Base de Datos
@@ -128,10 +196,9 @@ make clean
 
 ## 🔌 API REST
 
-El sistema incluye una API REST completa preparada para integración con frontend:
+El sistema incluye una API REST completa:
 
 ### Endpoints Principales
-
 - `GET/POST /api/users/` - Gestión de usuarios
 - `GET/POST /api/categories/` - Categorías de productos
 - `GET/POST /api/products/` - Productos
@@ -140,19 +207,33 @@ El sistema incluye una API REST completa preparada para integración con fronten
 - `GET/POST /api/orders/` - Pedidos
 
 ### Características de la API
-
 - Autenticación por sesión
 - Filtros avanzados con django-filter
 - Búsqueda y ordenamiento
 - Paginación automática
 - Serializers anidados para datos complejos
 
+## 🎨 Diseño Frontend
+
+### Características de UX
+- **Paleta de colores**: Terracota (#E07A5F) como color principal
+- **Tipografía**: Inter (sans-serif)
+- **Responsive**: Optimizado para móvil, tablet y desktop
+- **Accesibilidad**: Botones grandes, contraste adecuado
+- **Usuario objetivo**: No técnico (madre del desarrollador)
+
+### Funcionalidades Implementadas
+- ✅ Login con autenticación
+- ✅ Layout responsivo con sidebar
+- ✅ Dashboard con estadísticas
+- ✅ Protección de rutas
+- ✅ Manejo de sesión persistente
+
 ## 📊 Panel de Administración
 
 Acceso: `http://localhost:8000/admin/`
 
 ### Características del Admin
-
 - **Productos**: Gestión con variantes inline, filtros por categoría
 - **Pedidos**: Estados, totales automáticos, filtros por fecha
 - **Clientes**: Gestión completa con búsqueda
@@ -160,8 +241,7 @@ Acceso: `http://localhost:8000/admin/`
 
 ## 📄 Generación de PDFs
 
-El sistema genera automáticamente PDFs de pedidos usando reportlab:
-
+El sistema genera automáticamente PDFs de pedidos:
 - Información completa del cliente
 - Detalle de productos con precios
 - Totales calculados automáticamente
@@ -169,6 +249,7 @@ El sistema genera automáticamente PDFs de pedidos usando reportlab:
 
 ## 🧪 Testing
 
+### Backend
 ```bash
 # Ejecutar todos los tests
 make test
@@ -180,65 +261,15 @@ make coverage
 open htmlcov/index.html
 ```
 
-### Cobertura de Tests
-
-- Tests de modelos para cada app
-- Tests de API REST
-- Tests de funcionalidades críticas (stock, pedidos)
-- Coverage mínimo del 80%
-
-## 🔧 Configuración de Desarrollo
-
-### Variables de Entorno Importantes
-
+### Frontend
 ```bash
-# Django
-DEBUG=True
-SECRET_KEY=your-secret-key
-
-# Base de datos
-DATABASE_URL=postgres://user:pass@db:5432/dbname
-
-# Redis
-REDIS_URL=redis://redis:6379/0
-
-# WhatsApp (futuras integraciones)
-WHATSAPP_API_TOKEN=your-token
-WHATSAPP_PHONE_NUMBER_ID=your-phone-id
-```
-
-### Estructura de Archivos
-
-```
-├── claudina_backend/
-│   ├── settings.py      # Configuración principal
-│   ├── urls.py          # URLs principales
-│   └── wsgi.py          # WSGI application
-├── users/
-│   ├── models.py        # Modelo de usuario personalizado
-│   ├── admin.py         # Admin de usuarios
-│   ├── serializers.py   # API serializers
-│   └── tests.py         # Tests de usuarios
-├── products/
-│   ├── models.py        # Modelos de productos
-│   ├── admin.py         # Admin de productos
-│   ├── serializers.py   # API serializers
-│   └── tests.py         # Tests de productos
-├── orders/
-│   ├── models.py        # Modelos de pedidos
-│   ├── admin.py         # Admin de pedidos
-│   ├── serializers.py   # API serializers
-│   ├── utils.py         # Generación de PDFs
-│   └── tests.py         # Tests de pedidos
-└── api/
-    ├── urls.py          # URLs de la API
-    └── views.py         # ViewSets de la API
+# Ejecutar tests (cuando se implementen)
+npm test
 ```
 
 ## 🚀 Despliegue
 
 ### Producción
-
 1. **Configurar variables de producción**:
 ```bash
 DEBUG=False
@@ -252,7 +283,6 @@ docker-compose -f docker-compose.prod.yml up -d
 ```
 
 ### Escalabilidad
-
 El sistema está preparado para:
 - Múltiples instancias con load balancer
 - Cache distribuido con Redis
@@ -265,11 +295,6 @@ El sistema está preparado para:
 - Webhooks para recibir pedidos
 - Envío automático de PDFs
 - Notificaciones de estado
-
-### Frontend React
-- API REST preparada
-- Autenticación JWT
-- Real-time updates
 
 ### E-commerce
 - Integración con MercadoLibre
@@ -296,4 +321,4 @@ Para soporte técnico o consultas:
 
 ---
 
-**Desarrollado con ❤️ para el emprendimiento de ropa mayorista**
+**Desarrollado con ❤️ para el emprendimiento de ropa mayorista** 

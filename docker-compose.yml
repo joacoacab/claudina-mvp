@@ -16,7 +16,9 @@ services:
       - "6379:6379"
 
   web:
-    build: .
+    build:
+      context: .
+      dockerfile: claudina_backend/Dockerfile
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
@@ -31,6 +33,19 @@ services:
     depends_on:
       - db
       - redis
+
+  frontend:
+    build: ./claudina_frontend
+    command: npm run dev
+    volumes:
+      - ./claudina_frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      - web
 
 volumes:
   postgres_data:

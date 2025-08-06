@@ -1,5 +1,8 @@
-from rest_framework import viewsets, permissions, filters
+from rest_framework import viewsets, permissions, filters, status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
+from django.views.decorators.csrf import csrf_exempt
 from users.models import User
 from users.serializers import UserSerializer, UserCreateSerializer, UserUpdateSerializer
 from products.models import Category, Size, Color, Product, ProductVariant
@@ -128,4 +131,53 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         """Asignar el usuario que crea el pedido."""
-        serializer.save(created_by=self.request.user) 
+        serializer.save(created_by=self.request.user)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def current_user(request):
+    """Obtener información del usuario actual."""
+    serializer = UserSerializer(request.user)
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def login_view(request):
+    """Endpoint personalizado para login con JWT."""
+    from django.contrib.auth import authenticate
+    from rest_framework_simplejwt.tokens import RefreshToken
+    
+    username = request.data.get('username')
+    password = request.data.get('password')
+    
+    if not username or not password:
+        return Response(
+            {'error': 'Usuario y contraseña son requeridos'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    user = authenticate(username=username, password=password)
+    
+    if user is not None:
+        refresh = RefreshToken.for_user(user)
+        serializer = UserSerializer(user)
+        return Response({
+            'user': serializer.data,
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+        })
+    else:
+        return Response(
+            {'error': 'Credenciales inválidas'}, 
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def csrf_token(request):
+    """Obtener token CSRF."""
+    from django.middleware.csrf import get_token
+    return Response({'csrfToken': get_token(request)}) 
