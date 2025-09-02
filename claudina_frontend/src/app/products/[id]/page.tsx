@@ -13,12 +13,18 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import StockAdjustmentModal from '@/components/StockAdjustmentModal';
+import ProductHistoryModal from '@/components/ProductHistoryModal';
 import { formatCurrency } from '@/lib/utils';
 
 export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const productId = params.id;
+
+  // Estados para los modales
+  const [showStockModal, setShowStockModal] = useState(false);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   // Datos de ejemplo del producto
   const [product] = useState({
@@ -37,8 +43,28 @@ export default function ProductDetailPage() {
   });
 
   const handleEdit = () => {
-    // TODO: Implementar edición
-    alert('Función de edición en desarrollo');
+    router.push(`/products/${productId}/edit`);
+  };
+
+  const handleAdjustStock = () => {
+    setShowStockModal(true);
+  };
+
+  const handleViewHistory = () => {
+    setShowHistoryModal(true);
+  };
+
+  const handleStockAdjustment = async (adjustment: number, reason: string) => {
+    // TODO: Implementar llamada a la API para ajustar stock
+    console.log('Ajustando stock:', { adjustment, reason, productId });
+    
+    // Simular llamada a API
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Actualizar el stock localmente (en una implementación real, esto vendría de la API)
+    // setProduct(prev => ({ ...prev, stock: prev.stock + adjustment }));
+    
+    alert(`Stock ajustado: ${adjustment > 0 ? '+' : ''}${adjustment} unidades\nRazón: ${reason}`);
   };
 
   function getStockStatus(stock: number) {
@@ -236,15 +262,15 @@ export default function ProductDetailPage() {
                 Acciones
               </h2>
               <div className="space-y-2">
-                <button className="btn btn-outline w-full">
+                <button onClick={handleEdit} className="btn btn-outline w-full">
                   <Edit className="h-4 w-4 mr-2" />
                   Editar Producto
                 </button>
-                <button className="btn btn-secondary w-full">
+                <button onClick={handleAdjustStock} className="btn btn-secondary w-full">
                   <Package className="h-4 w-4 mr-2" />
                   Ajustar Stock
                 </button>
-                <button className="btn btn-outline w-full">
+                <button onClick={handleViewHistory} className="btn btn-outline w-full">
                   <TrendingUp className="h-4 w-4 mr-2" />
                   Ver Historial
                 </button>
@@ -252,6 +278,21 @@ export default function ProductDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Modales */}
+        <StockAdjustmentModal
+          isOpen={showStockModal}
+          onClose={() => setShowStockModal(false)}
+          productName={product.name}
+          currentStock={product.stock}
+          onSave={handleStockAdjustment}
+        />
+        <ProductHistoryModal
+          isOpen={showHistoryModal}
+          onClose={() => setShowHistoryModal(false)}
+          productName={product.name}
+          productId={productId as string}
+        />
       </div>
     </ProtectedRoute>
   );

@@ -1,324 +1,222 @@
-# Claudina - Sistema de Gestión Mayorista de Ropa
+# 🏪 Claudina MVP - Sistema de Gestión de Ropa
 
-Sistema completo para gestión mayorista de ropa especializada en talles grandes, con backend Django y frontend React/Next.js.
+Sistema completo de gestión para tienda de ropa con backend Django y frontend Next.js.
 
-## 🏗️ Arquitectura del Proyecto
+## 🚀 **Características Principales**
+
+- **Backend Django**: API REST robusta con autenticación por sesiones
+- **Frontend Next.js**: Interfaz moderna y responsive con TypeScript
+- **Base de Datos**: PostgreSQL con Redis para cache
+- **Docker**: Entorno completo containerizado
+- **Configuración Inteligente**: Se adapta automáticamente al entorno
+
+## 🏗️ **Arquitectura**
 
 ```
 claudina-mvp/
-├── 📁 Backend (Django)
-│   ├── claudina_backend/     # Configuración principal
-│   ├── users/               # Gestión de usuarios y roles
-│   ├── products/            # Gestión de productos y stock
-│   ├── orders/              # Gestión de pedidos y clientes
-│   ├── api/                 # API REST con DRF
-│   ├── templates/           # Templates HTML
-│   ├── static/              # Archivos estáticos
-│   ├── docker-compose.yml   # Orquestación Docker
-│   ├── Dockerfile          # Imagen Docker
-│   ├── Makefile            # Comandos de desarrollo
-│   └── requirements.txt    # Dependencias Python
-│
-└── 📁 Frontend (Next.js)
-    └── claudina-frontend/
-        ├── src/
-        │   ├── app/         # Páginas Next.js App Router
-        │   ├── components/  # Componentes React
-        │   ├── lib/         # Utilidades
-        │   ├── services/    # Servicios API
-        │   ├── store/       # Estado global (Zustand)
-        │   └── types/       # Tipos TypeScript
-        ├── package.json     # Dependencias Node.js
-        ├── next.config.js   # Configuración Next.js
-        ├── tailwind.config.ts # Configuración Tailwind
-        └── tsconfig.json    # Configuración TypeScript
+├── claudina_backend/          # Backend Django
+│   ├── apps/                  # Aplicaciones Django
+│   ├── api/                   # API REST
+│   └── config/                # Configuración
+├── claudina_frontend/         # Frontend Next.js
+│   └── src/                   # Código fuente
+├── docker-compose.yml         # Configuración Docker unificada
+├── Makefile                   # Comandos inteligentes
+└── .env                       # Variables de entorno
 ```
 
-## 🚀 Características Principales
+## ⚡ **Inicio Rápido**
 
-### Backend (Django)
-- ✅ **Gestión de Productos**: Categorías, talles, colores, stock y precios
-- ✅ **Gestión de Pedidos**: Estados, clientes, descuento automático de stock
-- ✅ **Generación de PDFs**: Automática para pedidos con reportlab
-- ✅ **Panel de Administración**: Django Admin personalizado
-- ✅ **API REST**: Completa con DRF, filtros y paginación
-- ✅ **Sistema de Usuarios**: Roles admin/operador
-- ✅ **Docker**: Entorno containerizado
-- ✅ **Testing**: pytest con coverage
-
-### Frontend (Next.js)
-- ✅ **Autenticación**: Login con manejo de sesión
-- ✅ **Layout Responsivo**: Sidebar en desktop, menú hamburguesa en móvil
-- ✅ **Dashboard**: Estadísticas y pedidos recientes
-- ✅ **Protección de Rutas**: Autenticación requerida
-- 🚧 **Gestión de Pedidos**: En desarrollo
-- 🚧 **Gestión de Productos**: En desarrollo
-- 🚧 **Gestión de Clientes**: En desarrollo
-
-## 🛠️ Tecnologías
-
-### Backend
-- **Django 4.2.7** - Framework web
-- **PostgreSQL 15** - Base de datos
-- **Redis 7** - Cache y sesiones
-- **Django REST Framework** - API REST
-- **reportlab/xhtml2pdf** - Generación de PDFs
-- **Docker & Docker Compose** - Contenedores
-- **pytest** - Testing
-
-### Frontend
-- **Next.js 14** - Framework React con App Router
-- **TypeScript** - Tipado estático
-- **Tailwind CSS** - Estilos utilitarios
-- **Zustand** - Manejo de estado
-- **React Hook Form** - Formularios
-- **Axios** - Cliente HTTP
-- **Lucide React** - Iconos
-- **Recharts** - Gráficos
-
-## 📦 Instalación y Configuración
-
-### Prerrequisitos
-- Docker y Docker Compose
-- Node.js 18+ (para desarrollo frontend)
-- Git
-
-### 1. Clonar y Configurar Backend
-
+### **1. Clonar el repositorio**
 ```bash
-# Clonar el repositorio
 git clone <url-del-repositorio>
 cd claudina-mvp
+```
 
-# Configurar variables de entorno
+### **2. Configurar variables de entorno**
+```bash
 cp env.example .env
 # Editar .env con tus configuraciones
-
-# Configurar el proyecto (automático)
-make setup
 ```
 
-Este comando ejecutará automáticamente:
-- Construcción de imágenes Docker
-- Levantamiento de servicios
-- Migraciones de base de datos
-- Creación de superusuario
-- Carga de datos de ejemplo
+### **3. Iniciar servicios**
+```bash
+make up          # Inicia todos los servicios
+# o
+make dev         # Inicia en modo desarrollo
+```
 
-### 2. Configurar Frontend
+### **4. Acceder a la aplicación**
+- **Frontend**: http://localhost:3000
+- **Backend**: http://localhost:8000
+- **Admin Django**: http://localhost:8000/admin
+
+## 🛠️ **Comandos Principales**
 
 ```bash
-# Entrar al directorio del frontend
-cd claudina-frontend
-
-# Instalar dependencias
-npm install
-
-# Ejecutar en desarrollo
-npm run dev
+make help                    # Ver todos los comandos disponibles
+make up                      # Levantar servicios
+make down                    # Detener servicios
+make logs                    # Ver logs
+make migrate                 # Ejecutar migraciones
+make createsuperuser         # Crear superusuario
+make test                    # Ejecutar tests
+make clean                   # Limpiar todo
 ```
 
-### 3. Acceder al Sistema
+## 🔧 **Configuración Inteligente**
 
-- **Backend Admin**: http://localhost:8000/admin/
-- **API REST**: http://localhost:8000/api/
-- **Frontend**: http://localhost:3000/
+El sistema detecta automáticamente el entorno y se configura:
 
-## 🔧 Comandos Útiles
+- **Desarrollo**: `DEBUG=True`, hot-reload, puertos estándar
+- **Producción**: `DEBUG=False`, gunicorn, optimizaciones
 
-### Backend (desde la raíz del proyecto)
+### **Variables de Entorno Principales**
 
 ```bash
-# Ver todos los comandos disponibles
-make help
+# Entorno
+NODE_ENV=development
+DEBUG=True
 
-# Levantar servicios
-make up
+# Base de datos
+DB_NAME=claudina_db
+DB_USER=claudina_user
+DB_PASSWORD=claudina_password
 
-# Detener servicios
-make down
+# Servicios
+BACKEND_PORT=8000
+FRONTEND_PORT=3000
 
-# Ver logs
-make logs
-
-# Abrir shell en contenedor
-make shell
-
-# Ejecutar migraciones
-make migrate
-
-# Crear migraciones
-make makemigrations
-
-# Ejecutar tests
-make test
-
-# Ejecutar tests con coverage
-make coverage
-
-# Cargar datos de ejemplo
-make load-sample-data
+# Seguridad
+SECRET_KEY=your-secret-key
+CSRF_TRUSTED_ORIGINS=http://localhost:3000,http://localhost:8000
 ```
 
-### Frontend (desde claudina-frontend/)
+## 📱 **Funcionalidades Implementadas**
 
+### **✅ Completadas**
+- [x] Autenticación de usuarios
+- [x] Gestión de productos (CRUD)
+- [x] Gestión de categorías, talles y colores
+- [x] Sistema de pedidos básico
+- [x] Gestión de clientes
+- [x] Dashboard administrativo
+- [x] API REST completa
+
+### **🔄 En Desarrollo**
+- [ ] Ajuste de stock
+- [ ] Historial de productos
+- [ ] Gestión de inventario
+- [ ] Reportes y estadísticas
+
+### **📋 Pendientes**
+- [ ] Subida de imágenes
+- [ ] Sistema de notificaciones
+- [ ] Integración con WhatsApp
+- [ ] Reportes avanzados
+
+## 🐳 **Docker**
+
+### **Servicios**
+- **web**: Backend Django
+- **frontend**: Next.js
+- **db**: PostgreSQL
+- **redis**: Cache y sesiones
+
+### **Comandos Docker**
 ```bash
-# Servidor de desarrollo
-npm run dev
-
-# Construir para producción
-npm run build
-
-# Servidor de producción
-npm run start
-
-# Linting
-npm run lint
+docker-compose up -d          # Levantar en background
+docker-compose logs -f        # Ver logs en tiempo real
+docker-compose exec web bash  # Shell del backend
+docker-compose exec frontend sh  # Shell del frontend
 ```
 
-## 🗄️ Estructura de la Base de Datos
+## 🧪 **Testing**
 
-### Usuarios
-- **User**: Modelo personalizado con roles (admin/operador)
-- Roles diferenciados con permisos específicos
-
-### Productos
-- **Category**: Categorías de productos
-- **Size**: Talles disponibles
-- **Color**: Colores de productos
-- **Product**: Productos principales
-- **ProductVariant**: Variantes por talle/color con stock
-
-### Pedidos
-- **Customer**: Clientes del sistema
-- **Order**: Pedidos con estados y totales
-- **OrderItem**: Items individuales de cada pedido
-
-## 🔌 API REST
-
-El sistema incluye una API REST completa:
-
-### Endpoints Principales
-- `GET/POST /api/users/` - Gestión de usuarios
-- `GET/POST /api/categories/` - Categorías de productos
-- `GET/POST /api/products/` - Productos
-- `GET/POST /api/variants/` - Variantes de productos
-- `GET/POST /api/customers/` - Clientes
-- `GET/POST /api/orders/` - Pedidos
-
-### Características de la API
-- Autenticación por sesión
-- Filtros avanzados con django-filter
-- Búsqueda y ordenamiento
-- Paginación automática
-- Serializers anidados para datos complejos
-
-## 🎨 Diseño Frontend
-
-### Características de UX
-- **Paleta de colores**: Terracota (#E07A5F) como color principal
-- **Tipografía**: Inter (sans-serif)
-- **Responsive**: Optimizado para móvil, tablet y desktop
-- **Accesibilidad**: Botones grandes, contraste adecuado
-- **Usuario objetivo**: No técnico (madre del desarrollador)
-
-### Funcionalidades Implementadas
-- ✅ Login con autenticación
-- ✅ Layout responsivo con sidebar
-- ✅ Dashboard con estadísticas
-- ✅ Protección de rutas
-- ✅ Manejo de sesión persistente
-
-## 📊 Panel de Administración
-
-Acceso: `http://localhost:8000/admin/`
-
-### Características del Admin
-- **Productos**: Gestión con variantes inline, filtros por categoría
-- **Pedidos**: Estados, totales automáticos, filtros por fecha
-- **Clientes**: Gestión completa con búsqueda
-- **Usuarios**: Roles diferenciados, permisos granulares
-
-## 📄 Generación de PDFs
-
-El sistema genera automáticamente PDFs de pedidos:
-- Información completa del cliente
-- Detalle de productos con precios
-- Totales calculados automáticamente
-- Diseño profesional y legible
-
-## 🧪 Testing
-
-### Backend
+### **Backend**
 ```bash
-# Ejecutar todos los tests
-make test
-
-# Ejecutar tests con coverage
-make coverage
-
-# Ver reporte de coverage
-open htmlcov/index.html
+make test                     # Tests unitarios
+make test -- --coverage      # Con cobertura
 ```
 
-### Frontend
+### **Frontend**
 ```bash
-# Ejecutar tests (cuando se implementen)
-npm test
+cd claudina_frontend
+npm run test                  # Tests unitarios
+npm run lint                  # Linting
+npm run build                 # Build de producción
 ```
 
-## 🚀 Despliegue
+## 📊 **Monitoreo**
 
-### Producción
-1. **Configurar variables de producción**:
+### **Health Checks**
+- Base de datos: Verificación de conexión
+- Redis: Ping de salud
+- Backend: Endpoint `/api/health/`
+- Frontend: Endpoint `/api/health`
+
+### **Logs**
 ```bash
-DEBUG=False
-SECRET_KEY=production-secret-key
-ALLOWED_HOSTS=your-domain.com
+make logs                     # Todos los servicios
+make logs-web                 # Solo backend
+make logs-frontend            # Solo frontend
+make logs-db                  # Solo base de datos
 ```
 
-2. **Construir y desplegar**:
+## 🔒 **Seguridad**
+
+- **CSRF Protection**: Tokens CSRF automáticos
+- **CORS**: Configuración restrictiva
+- **Autenticación**: Sistema de sesiones seguro
+- **Validación**: Frontend y backend
+- **Variables de entorno**: Configuración externa
+
+## 📈 **Escalabilidad**
+
+- **Arquitectura modular**: Separación clara de responsabilidades
+- **API First**: Diseño API-driven
+- **Stateless**: Backend sin estado
+- **Cache**: Redis para optimización
+- **Microservicios**: Preparado para escalar
+
+## 🚀 **Despliegue**
+
+### **Desarrollo**
 ```bash
-docker-compose -f docker-compose.prod.yml up -d
+make dev                      # Entorno de desarrollo
 ```
 
-### Escalabilidad
-El sistema está preparado para:
-- Múltiples instancias con load balancer
-- Cache distribuido con Redis
-- Base de datos replicada
-- Integración con CDN para archivos estáticos
+### **Producción**
+```bash
+make prod                     # Entorno de producción
+# o
+ENV=production make up        # Forzar modo producción
+```
 
-## 🔮 Futuras Integraciones
+## 🤝 **Contribución**
 
-### WhatsApp Business API
-- Webhooks para recibir pedidos
-- Envío automático de PDFs
-- Notificaciones de estado
+1. Fork del repositorio
+2. Crear rama para feature (`git checkout -b feature/nueva-funcionalidad`)
+3. Commit de cambios (`git commit -am 'Agregar nueva funcionalidad'`)
+4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
+5. Crear Pull Request
 
-### E-commerce
-- Integración con MercadoLibre
-- APIs de Instagram/Facebook
-- Pasarelas de pago
+## 📚 **Documentación**
 
-## 👥 Contribución
+- [Arquitectura](ARCHITECTURE.md) - Documentación técnica detallada
+- [Funcionalidades](claudina_frontend/FUNCIONALIDADES.md) - Lista de funcionalidades
+- [API](claudina_backend/api/) - Documentación de endpoints
 
-1. Fork el proyecto
-2. Crear rama feature (`git checkout -b feature/AmazingFeature`)
-3. Commit cambios (`git commit -m 'Add AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abrir Pull Request
+## 🆘 **Soporte**
 
-## 📝 Licencia
+- **Issues**: Crear issue en GitHub
+- **Documentación**: Revisar ARCHITECTURE.md
+- **Logs**: Usar `make logs` para debugging
 
-Este proyecto está bajo la Licencia MIT. Ver `LICENSE` para más detalles.
+## 📄 **Licencia**
 
-## 🤝 Soporte
-
-Para soporte técnico o consultas:
-- Email: soporte@claudina.com
-- WhatsApp: +54 11 1234-5678
+Este proyecto es privado y confidencial.
 
 ---
 
-**Desarrollado con ❤️ para el emprendimiento de ropa mayorista** 
+**Desarrollado con ❤️ para Claudina** 

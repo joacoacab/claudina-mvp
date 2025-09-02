@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Ejecutar linting en el frontend
+cd claudina_frontend
+npm run lint
+npm run format:check
+
+# Ejecutar tests básicos
+npm run test:ci 

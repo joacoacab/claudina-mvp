@@ -7,51 +7,16 @@ import {
   Eye, 
   Download,
   Search,
-  Filter
+  Filter,
+  Loader2
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { useOrders } from '@/hooks/useOrders';
 
 export default function OrdersPage() {
   const router = useRouter();
-  const [orders] = useState([
-    {
-      id: 1,
-      order_number: 'ORD-001',
-      customer: { name: 'María González', phone: '11-1234-5678' },
-      status: 'pending',
-      total_amount: 45000,
-      created_at: '2025-08-04T10:30:00Z',
-      items_count: 3,
-    },
-    {
-      id: 2,
-      order_number: 'ORD-002',
-      customer: { name: 'Juan Pérez', phone: '11-2345-6789' },
-      status: 'confirmed',
-      total_amount: 32000,
-      created_at: '2025-08-04T09:15:00Z',
-      items_count: 2,
-    },
-    {
-      id: 3,
-      order_number: 'ORD-003',
-      customer: { name: 'Ana López', phone: '11-3456-7890' },
-      status: 'delivered',
-      total_amount: 28000,
-      created_at: '2025-08-03T16:45:00Z',
-      items_count: 4,
-    },
-    {
-      id: 4,
-      order_number: 'ORD-004',
-      customer: { name: 'Carlos Rodríguez', phone: '11-4567-8901' },
-      status: 'in_preparation',
-      total_amount: 55000,
-      created_at: '2025-08-03T14:20:00Z',
-      items_count: 5,
-    },
-  ]);
+  const { orders, loading, error, fetchOrders } = useOrders();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -94,7 +59,7 @@ export default function OrdersPage() {
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold text-gray-900">Pedidos</h1>
           <button 
-            onClick={() => window.location.href = '/orders/new'}
+            onClick={() => router.push('/orders/new')}
             className="btn btn-primary flex items-center"
           >
             <Plus className="h-4 w-4 mr-2" />
@@ -136,68 +101,95 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        {/* Lista de Pedidos */}
-        <div className="card">
-          <div className="overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Número</th>
-                  <th>Cliente</th>
-                  <th>Estado</th>
-                  <th>Productos</th>
-                  <th>Total</th>
-                  <th>Fecha</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td className="font-medium">{order.order_number}</td>
-                    <td>
-                      <div>
-                        <div className="font-medium">{order.customer.name}</div>
-                        <div className="text-sm text-gray-500">{order.customer.phone}</div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`badge ${getOrderStatusColor(order.status)}`}>
-                        {getOrderStatusText(order.status)}
-                      </span>
-                    </td>
-                    <td>{order.items_count} productos</td>
-                    <td className="font-medium">{formatCurrency(order.total_amount)}</td>
-                    <td>{formatDate(order.created_at)}</td>
-                    <td>
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => router.push(`/orders/${order.id}`)}
-                          className="text-claudina-primary hover:text-claudina-primary/80"
-                          title="Ver detalle"
-                        >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        <button
-                          className="text-green-600 hover:text-green-700"
-                          title="Descargar PDF"
-                        >
-                          <Download className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filteredOrders.length === 0 && (
-            <div className="text-center py-8">
-              <p className="text-gray-500">No se encontraron pedidos</p>
+        {/* Estados de carga y error */}
+        {loading && (
+          <div className="card">
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-claudina-primary" />
+              <span className="ml-2 text-gray-600">Cargando pedidos...</span>
             </div>
-          )}
-        </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="card">
+            <div className="text-center py-8">
+              <p className="text-red-600 mb-4">{error}</p>
+              <button 
+                onClick={() => fetchOrders()}
+                className="btn btn-outline"
+              >
+                Reintentar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Lista de Pedidos */}
+        {!loading && !error && (
+          <div className="card">
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Número</th>
+                    <th>Cliente</th>
+                    <th>Estado</th>
+                    <th>Productos</th>
+                    <th>Total</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredOrders.map((order) => (
+                    <tr key={order.id}>
+                      <td className="font-medium">{order.order_number}</td>
+                      <td>
+                        <div>
+                          <div className="font-medium">{order.customer.name}</div>
+                          <div className="text-sm text-gray-500">{order.customer.phone}</div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`badge ${getOrderStatusColor(order.status)}`}>
+                          {getOrderStatusText(order.status)}
+                        </span>
+                      </td>
+                      <td>{order.items_count} productos</td>
+                      <td className="font-medium">{formatCurrency(order.total_amount)}</td>
+                      <td>{formatDate(order.created_at)}</td>
+                      <td>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={() => router.push(`/orders/${order.id}`)}
+                            className="text-claudina-primary hover:text-claudina-primary/80"
+                            title="Ver detalle"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => window.open(`http://localhost:8000/orders/pdf/${order.id}/download/`, '_blank')}
+                            className="text-green-600 hover:text-green-700"
+                            title="Descargar PDF"
+                          >
+                            <Download className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {filteredOrders.length === 0 && (
+              <div className="text-center py-8">
+                <p className="text-gray-500">No se encontraron pedidos</p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );

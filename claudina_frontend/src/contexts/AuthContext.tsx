@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User } from '@/types';
+import { authService } from '@/services/api';
 
 interface AuthContextType {
   user: User | null;
@@ -22,19 +23,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setIsMounted(true);
     
-    // Verificar si hay datos de autenticación en localStorage
-    const checkAuth = () => {
+    // Verificar autenticación con el backend
+    const checkAuth = async () => {
       try {
         const stored = localStorage.getItem('claudina-auth');
         if (stored) {
           const authData = JSON.parse(stored);
           if (authData.state && authData.state.isAuthenticated && authData.state.user) {
-            setUser(authData.state.user);
-            setIsAuthenticated(true);
+            // Verificar con el backend si la sesión sigue válida
+            await checkAuthStatus();
           }
         }
       } catch (error) {
         console.error('Error checking auth:', error);
+        setUser(null);
+        setIsAuthenticated(false);
+        localStorage.removeItem('claudina-auth');
       } finally {
         setIsLoading(false);
       }
@@ -56,6 +60,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     };
     localStorage.setItem('claudina-auth', JSON.stringify(authData));
+  };
+
+  const checkAuthStatus = async () => {
+    try {
+      const response = await authService.getCurrentUser();
+      setUser(response);
+      setIsAuthenticated(true);
+    } catch (error) {
+      // Si no está autenticado, limpiar el estado
+      setUser(null);
+      setIsAuthenticated(false);
+      localStorage.removeItem('claudina-auth');
+    }
   };
 
   const logout = () => {

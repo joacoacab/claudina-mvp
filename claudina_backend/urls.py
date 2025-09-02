@@ -6,8 +6,9 @@ from django.views.generic import RedirectView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/', include('claudina_backend.api.urls')),
-    path('orders/', include('orders.urls')),
+    path('api/', include('api.urls')),
+    path('orders/', include('apps.orders.urls')),
+    # path('whatsapp/', include('whatsapp.urls')),  # Comentado temporalmente
     path('', RedirectView.as_view(url='/admin/', permanent=True)),
 ]
 

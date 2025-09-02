@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   
   const router = useRouter();
-  const { login, setLoading } = useAuth();
+  const { login } = useAuth();
   
   const {
     register,

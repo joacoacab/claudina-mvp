@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   ArrowLeft, 
@@ -10,65 +10,40 @@ import {
   Package,
   User,
   Calendar,
-  DollarSign
+  DollarSign,
+  Loader2
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { useOrders } from '@/hooks/useOrders';
 
 export default function OrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = params.id;
+  const { fetchOrder } = useOrders();
+  
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Datos de ejemplo del pedido
-  const [order] = useState({
-    id: orderId,
-    order_number: 'ORD-001',
-    customer: {
-      name: 'María González',
-      phone: '11-1234-5678',
-      email: 'maria.gonzalez@email.com',
-      address: 'Av. Corrientes 1234, CABA'
-    },
-    status: 'pending',
-    created_at: '2025-08-04T10:30:00Z',
-    total_amount: 45000,
-    items: [
-      {
-        id: 1,
-        product: {
-          name: 'Blusa de Algodón XL',
-          price: 8500
-        },
-        size: 'XL',
-        color: 'Azul',
-        quantity: 2,
-        subtotal: 17000
-      },
-      {
-        id: 2,
-        product: {
-          name: 'Pantalón Jean XXL',
-          price: 12000
-        },
-        size: 'XXL',
-        color: 'Negro',
-        quantity: 1,
-        subtotal: 12000
-      },
-      {
-        id: 3,
-        product: {
-          name: 'Vestido de Verano XL',
-          price: 9500
-        },
-        size: 'XL',
-        color: 'Floral',
-        quantity: 1,
-        subtotal: 9500
+  useEffect(() => {
+    const loadOrder = async () => {
+      try {
+        setLoading(true);
+        const orderData = await fetchOrder(Number(orderId));
+        setOrder(orderData);
+      } catch (err: any) {
+        setError(err.message || 'Error al cargar el pedido');
+      } finally {
+        setLoading(false);
       }
-    ]
-  });
+    };
+
+    if (orderId) {
+      loadOrder();
+    }
+  }, [orderId, fetchOrder]);
 
   function getOrderStatusText(status: string): string {
     const statusMap: Record<string, string> = {
@@ -95,8 +70,9 @@ export default function OrderDetailPage() {
   }
 
   const handleDownloadPDF = () => {
-    // TODO: Implementar descarga de PDF
-    alert('Función de descarga de PDF en desarrollo');
+    if (order) {
+      window.open(`http://localhost:8000/orders/pdf/${order.id}/download/`, '_blank');
+    }
   };
 
   const handlePrint = () => {
@@ -107,6 +83,33 @@ export default function OrderDetailPage() {
     // TODO: Implementar edición
     alert('Función de edición en desarrollo');
   };
+
+  if (loading) {
+    return (
+      <ProtectedRoute>
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-claudina-primary" />
+          <span className="ml-2 text-gray-600">Cargando pedido...</span>
+        </div>
+      </ProtectedRoute>
+    );
+  }
+
+  if (error || !order) {
+    return (
+      <ProtectedRoute>
+        <div className="text-center py-8">
+          <p className="text-red-600 mb-4">{error || 'Pedido no encontrado'}</p>
+          <button 
+            onClick={() => router.back()}
+            className="btn btn-outline"
+          >
+            Volver
+          </button>
+        </div>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>
@@ -202,18 +205,18 @@ export default function OrderDetailPage() {
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <h3 className="font-medium text-gray-900">
-                          {item.product.name}
+                          {item.variant?.product?.name || 'Producto no disponible'}
                         </h3>
                         <div className="flex space-x-4 mt-2 text-sm text-gray-500">
-                          <span>Talle: {item.size}</span>
-                          <span>Color: {item.color}</span>
+                          <span>Talle: {item.variant?.size?.name || 'N/A'}</span>
+                          <span>Color: {item.variant?.color?.name || 'N/A'}</span>
                           <span>Cantidad: {item.quantity}</span>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium">{formatCurrency(item.product.price)}</p>
+                        <p className="font-medium">{formatCurrency(item.unit_price)}</p>
                         <p className="text-sm text-gray-500">
-                          Subtotal: {formatCurrency(item.subtotal)}
+                          Subtotal: {formatCurrency(item.total_price)}
                         </p>
                       </div>
                     </div>

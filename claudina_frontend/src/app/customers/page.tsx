@@ -10,54 +10,16 @@ import {
   Filter,
   Users,
   Phone,
-  Mail
+  Mail,
+  Loader2
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { useCustomers } from '@/hooks/useCustomers';
+import { formatCurrency, formatDate } from '@/lib/utils';
 
 export default function CustomersPage() {
   const router = useRouter();
-  const [customers] = useState([
-    {
-      id: 1,
-      name: 'María González',
-      phone: '11-1234-5678',
-      email: 'maria.gonzalez@email.com',
-      address: 'Av. Corrientes 1234, CABA',
-      total_orders: 5,
-      total_spent: 125000,
-      last_order: '2025-08-04T10:30:00Z',
-    },
-    {
-      id: 2,
-      name: 'Juan Pérez',
-      phone: '11-2345-6789',
-      email: 'juan.perez@email.com',
-      address: 'Belgrano 567, CABA',
-      total_orders: 3,
-      total_spent: 85000,
-      last_order: '2025-08-04T09:15:00Z',
-    },
-    {
-      id: 3,
-      name: 'Ana López',
-      phone: '11-3456-7890',
-      email: 'ana.lopez@email.com',
-      address: 'Palermo 890, CABA',
-      total_orders: 8,
-      total_spent: 210000,
-      last_order: '2025-08-03T16:45:00Z',
-    },
-    {
-      id: 4,
-      name: 'Carlos Rodríguez',
-      phone: '11-4567-8901',
-      email: 'carlos.rodriguez@email.com',
-      address: 'Recoleta 234, CABA',
-      total_orders: 2,
-      total_spent: 45000,
-      last_order: '2025-08-03T14:20:00Z',
-    },
-  ]);
+  const { customers, loading, error, fetchCustomers } = useCustomers();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('name');
@@ -66,18 +28,18 @@ export default function CustomersPage() {
     .filter(customer => 
       customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.phone.includes(searchTerm) ||
-      customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+      (customer.email && customer.email.toLowerCase().includes(searchTerm.toLowerCase()))
     )
     .sort((a, b) => {
       switch (sortBy) {
         case 'name':
           return a.name.localeCompare(b.name);
         case 'orders':
-          return b.total_orders - a.total_orders;
+          return (b.orders_count || 0) - (a.orders_count || 0);
         case 'spent':
-          return b.total_spent - a.total_spent;
+          return (b.total_spent || 0) - (a.total_spent || 0);
         case 'last_order':
-          return new Date(b.last_order).getTime() - new Date(a.last_order).getTime();
+          return new Date(b.last_order_date || 0).getTime() - new Date(a.last_order_date || 0).getTime();
         default:
           return 0;
       }
@@ -104,7 +66,10 @@ export default function CustomersPage() {
         {/* Header */}
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold text-gray-900">Clientes</h1>
-          <button className="btn btn-primary flex items-center">
+          <button 
+            onClick={() => router.push('/customers/new')}
+            className="btn btn-primary flex items-center"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Nuevo Cliente
           </button>
@@ -141,64 +106,97 @@ export default function CustomersPage() {
           </div>
         </div>
 
-        {/* Lista de Clientes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCustomers.map((customer) => (
-            <div key={customer.id} className="card">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="font-semibold text-gray-900">{customer.name}</h3>
-                  <div className="flex items-center text-sm text-gray-500 mt-1">
-                    <Phone className="h-3 w-3 mr-1" />
-                    {customer.phone}
-                  </div>
-                  <div className="flex items-center text-sm text-gray-500 mt-1">
-                    <Mail className="h-3 w-3 mr-1" />
-                    {customer.email}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm text-gray-500">Pedidos</div>
-                  <div className="text-lg font-bold text-claudina-primary">{customer.total_orders}</div>
-                </div>
-              </div>
-              
-              <div className="space-y-2 mb-4">
-                <div className="text-sm text-gray-600">
-                  <strong>Dirección:</strong> {customer.address}
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Total gastado:</span>
-                  <span className="font-medium">{formatCurrency(customer.total_spent)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Último pedido:</span>
-                  <span className="font-medium">{formatDate(customer.last_order)}</span>
-                </div>
-              </div>
-
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => router.push(`/customers/${customer.id}`)}
-                  className="btn btn-secondary flex-1 flex items-center justify-center"
-                  title="Ver detalle"
-                >
-                  <Eye className="h-4 w-4 mr-1" />
-                  Ver
-                </button>
-                <button
-                  className="btn btn-outline flex-1 flex items-center justify-center"
-                  title="Editar"
-                >
-                  <Edit className="h-4 w-4 mr-1" />
-                  Editar
-                </button>
-              </div>
+        {/* Estados de carga y error */}
+        {loading && (
+          <div className="card">
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-6 w-6 animate-spin text-claudina-primary" />
+              <span className="ml-2 text-gray-600">Cargando clientes...</span>
             </div>
-          ))}
-        </div>
+          </div>
+        )}
 
-        {filteredCustomers.length === 0 && (
+        {error && (
+          <div className="card">
+            <div className="text-center py-8">
+              <p className="text-red-600 mb-4">{error}</p>
+              <button 
+                onClick={() => fetchCustomers()}
+                className="btn btn-outline"
+              >
+                Reintentar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Lista de Clientes */}
+        {!loading && !error && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCustomers.map((customer) => (
+              <div key={customer.id} className="card">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{customer.name}</h3>
+                    <div className="flex items-center text-sm text-gray-500 mt-1">
+                      <Phone className="h-3 w-3 mr-1" />
+                      {customer.phone}
+                    </div>
+                    {customer.email && (
+                      <div className="flex items-center text-sm text-gray-500 mt-1">
+                        <Mail className="h-3 w-3 mr-1" />
+                        {customer.email}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm text-gray-500">Pedidos</div>
+                    <div className="text-lg font-bold text-claudina-primary">{customer.orders_count || 0}</div>
+                  </div>
+                </div>
+                
+                <div className="space-y-2 mb-4">
+                  {customer.address && (
+                    <div className="text-sm text-gray-600">
+                      <strong>Dirección:</strong> {customer.address}
+                    </div>
+                  )}
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Total gastado:</span>
+                    <span className="font-medium">{formatCurrency(customer.total_spent || 0)}</span>
+                  </div>
+                  {customer.last_order_date && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">Último pedido:</span>
+                      <span className="font-medium">{formatDate(customer.last_order_date)}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => router.push(`/customers/${customer.id}`)}
+                    className="btn btn-secondary flex-1 flex items-center justify-center"
+                    title="Ver detalle"
+                  >
+                    <Eye className="h-4 w-4 mr-1" />
+                    Ver
+                  </button>
+                  <button
+                    onClick={() => router.push(`/customers/${customer.id}/edit`)}
+                    className="btn btn-outline flex-1 flex items-center justify-center"
+                    title="Editar"
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    Editar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!loading && !error && filteredCustomers.length === 0 && (
           <div className="card text-center py-8">
             <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <p className="text-gray-500">No se encontraron clientes</p>

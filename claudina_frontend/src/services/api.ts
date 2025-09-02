@@ -3,22 +3,47 @@ import { User, LoginCredentials, ApiResponse, ApiError } from '@/types';
 
 // Configuración base de Axios
 const api: AxiosInstance = axios.create({
-  baseURL: '/api',
+  baseURL: 'http://localhost:8000/api',
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Importante para las cookies de sesión
 });
 
 // Interceptor para agregar token de autorización
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('claudina-auth') 
-      ? JSON.parse(localStorage.getItem('claudina-auth')!).state.accessToken 
-      : null;
+  async (config) => {
+    // Agregar headers de autenticación
+    config.withCredentials = true;
     
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    // Para Django con autenticación por sesión, necesitamos manejar CSRF
+    // Pero no para el endpoint de login que ya está exento de CSRF
+    if ((config.method === 'post' || config.method === 'put' || config.method === 'patch' || config.method === 'delete') 
+        && !config.url?.includes('/auth/login/')) {
+      try {
+        // Obtener token CSRF de las cookies primero
+        const cookies = document.cookie.split(';');
+        const csrfCookie = cookies.find(cookie => cookie.trim().startsWith('csrftoken='));
+        
+        if (csrfCookie) {
+          const csrfToken = csrfCookie.split('=')[1];
+          config.headers['X-CSRFToken'] = csrfToken;
+        } else {
+          // Si no hay cookie, obtener del endpoint
+          const csrfResponse = await fetch('http://localhost:8000/api/auth/csrf/', {
+            credentials: 'include',
+          });
+          if (csrfResponse.ok) {
+            const csrfData = await csrfResponse.json();
+            config.headers['X-CSRFToken'] = csrfData.csrfToken;
+          }
+        }
+      } catch (error) {
+        console.warn('No se pudo obtener el token CSRF:', error);
+        // Continuar sin CSRF token si no se puede obtener
+      }
     }
+    
     return config;
   },
   (error) => {
@@ -43,16 +68,12 @@ export const authService = {
   login: async (credentials: LoginCredentials): Promise<{user: User, access: string}> => {
     try {
       console.log('Intentando login con:', credentials);
-      console.log('Base URL configurada:', api.defaults.baseURL);
-      console.log('URL completa:', `${api.defaults.baseURL}/auth/login/`);
-      // Hacer login usando el endpoint personalizado
+      // Hacer login usando el endpoint personalizado de Django
       const response = await api.post('auth/login/', credentials);
       console.log('Respuesta del servidor:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('Error en login:', error);
-      console.error('Error response:', error.response);
-      console.error('Configuración de Axios:', api.defaults);
       if (error.response?.data?.error) {
         throw new Error(error.response.data.error);
       }
@@ -62,7 +83,10 @@ export const authService = {
 
   logout: async (): Promise<void> => {
     try {
-      await api.post('/auth/logout/');
+      // Django no tiene un endpoint de logout específico, pero podemos limpiar las cookies
+      localStorage.removeItem('claudina-auth');
+      // También podemos hacer una llamada al admin logout si es necesario
+      window.location.href = 'http://localhost:8000/admin/logout/';
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
     }
@@ -113,6 +137,31 @@ export const productService = {
     const response = await api.get('/colors/');
     return response.data;
   },
+
+  updateProduct: async (id: number, productData: any): Promise<any> => {
+    const response = await api.patch(`/products/${id}/`, productData);
+    return response.data;
+  },
+
+  createProduct: async (productData: any): Promise<any> => {
+    const response = await api.post('/products/', productData);
+    return response.data;
+  },
+
+  createCategory: async (categoryData: any): Promise<any> => {
+    const response = await api.post('/categories/', categoryData);
+    return response.data;
+  },
+
+  createSize: async (sizeData: any): Promise<any> => {
+    const response = await api.post('/sizes/', sizeData);
+    return response.data;
+  },
+
+  createColor: async (colorData: any): Promise<any> => {
+    const response = await api.post('/colors/', colorData);
+    return response.data;
+  },
 };
 
 // Servicio de pedidos
@@ -160,6 +209,11 @@ export const customerService = {
 
   createCustomer: async (customerData: any): Promise<any> => {
     const response = await api.post('/customers/', customerData);
+    return response.data;
+  },
+
+  updateCustomer: async (id: number, customerData: any): Promise<any> => {
+    const response = await api.patch(`/customers/${id}/`, customerData);
     return response.data;
   },
 };

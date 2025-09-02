@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { 
@@ -9,10 +9,15 @@ import {
   Package,
   Tag,
   Palette,
-  Ruler
+  Ruler,
+  Plus
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { useProducts } from '@/hooks/useProducts';
 import { formatCurrency } from '@/lib/utils';
+import CreateCategoryModal from '@/components/CreateCategoryModal';
+import CreateSizeModal from '@/components/CreateSizeModal';
+import CreateColorModal from '@/components/CreateColorModal';
 
 interface NewProductForm {
   name: string;
@@ -28,6 +33,23 @@ interface NewProductForm {
 export default function NewProductPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { 
+    createProduct, 
+    createCategory, 
+    createSize, 
+    createColor,
+    categories, 
+    sizes, 
+    colors, 
+    fetchCategories, 
+    fetchSizes, 
+    fetchColors 
+  } = useProducts();
+
+  // Estados para los modales
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [showSizeModal, setShowSizeModal] = useState(false);
+  const [showColorModal, setShowColorModal] = useState(false);
 
   const {
     register,
@@ -40,16 +62,56 @@ export default function NewProductPage() {
       description: '',
       price: 0,
       stock: 0,
-      category: 'Blusas',
-      sizes: ['XL', 'XXL'],
-      colors: ['Azul'],
+      category: '',
+      sizes: [],
+      colors: [],
       is_active: true,
     },
   });
 
-  const categories = ['Blusas', 'Pantalones', 'Vestidos', 'Camisas', 'Faldas', 'Abrigos'];
-  const availableSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
-  const availableColors = ['Azul', 'Negro', 'Blanco', 'Rosa', 'Verde', 'Rojo', 'Gris', 'Amarillo', 'Violeta'];
+  // Cargar datos del backend
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        await Promise.all([
+          fetchCategories(),
+          fetchSizes(),
+          fetchColors()
+        ]);
+      } catch (error) {
+        console.error('Error cargando datos:', error);
+      }
+    };
+    loadData();
+  }, [fetchCategories, fetchSizes, fetchColors]);
+
+  // Funciones para crear elementos
+  const handleCreateCategory = async (name: string, description: string) => {
+    try {
+      await createCategory({ name, description });
+      alert('Categoría creada exitosamente');
+    } catch (error: any) {
+      alert(`Error al crear categoría: ${error.message}`);
+    }
+  };
+
+  const handleCreateSize = async (name: string, description?: string) => {
+    try {
+      await createSize({ name, description });
+      alert('Talle creado exitosamente');
+    } catch (error: any) {
+      alert(`Error al crear talle: ${error.message}`);
+    }
+  };
+
+  const handleCreateColor = async (name: string, hexCode?: string) => {
+    try {
+      await createColor({ name, hex_code: hexCode });
+      alert('Color creado exitosamente');
+    } catch (error: any) {
+      alert(`Error al crear color: ${error.message}`);
+    }
+  };
 
   const watchedSizes = watch('sizes');
   const watchedColors = watch('colors');
@@ -74,16 +136,32 @@ export default function NewProductPage() {
     setIsSubmitting(true);
     
     try {
-      // TODO: Implementar llamada a la API
-      console.log('Creando producto:', data);
+      // Preparar datos para la API
+      const productData = {
+        name: data.name,
+        description: data.description,
+        category_id: data.category,
+        price_unit: data.price,  // Cambiar base_price por price_unit
+        variants: data.sizes.flatMap(size => 
+          data.colors.map(color => ({
+            size_id: size,
+            color_id: color,
+            stock: data.stock,
+            price: data.price
+          }))
+        ),
+        is_active: data.is_active
+      };
+
+      console.log('Creando producto:', productData);
       
-      // Simular delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Llamar a la API real
+      await createProduct(productData);
       
       alert('Producto creado exitosamente');
       router.push('/products');
-    } catch (error) {
-      alert('Error al crear el producto');
+    } catch (error: any) {
+      alert(`Error al crear el producto: ${error.message || 'Error desconocido'}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -152,16 +230,27 @@ export default function NewProductPage() {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Categoría *
-                </label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Categoría *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowCategoryModal(true)}
+                    className="text-sm text-claudina-primary hover:text-claudina-primary-dark flex items-center"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Nueva Categoría
+                  </button>
+                </div>
                 <select
                   {...register('category', { required: 'La categoría es requerida' })}
                   className="input"
                 >
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
+                  <option value="">Seleccionar categoría</option>
+                  {categories?.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
                     </option>
                   ))}
                 </select>
@@ -237,20 +326,30 @@ export default function NewProductPage() {
 
           {/* Talles Disponibles */}
           <div className="card">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-              <Ruler className="h-5 w-5 mr-2" />
-              Talles Disponibles
-            </h2>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
+                <Ruler className="h-5 w-5 mr-2" />
+                Talles Disponibles
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSizeModal(true)}
+                className="btn btn-outline btn-sm flex items-center"
+              >
+                <Plus className="h-3 w-3 mr-1" />
+                Nuevo Talle
+              </button>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
-              {availableSizes.map((size) => (
-                <label key={size} className="flex items-center space-x-2 cursor-pointer">
+              {sizes?.map((size) => (
+                <label key={size.id} className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    value={size}
-                    defaultChecked={['XL', 'XXL'].includes(size)}
+                    value={size.id}
+                    defaultChecked={false}
                     className="rounded border-gray-300 text-claudina-primary focus:ring-claudina-primary"
                   />
-                  <span className="text-sm">{size}</span>
+                  <span className="text-sm">{size.name}</span>
                 </label>
               ))}
             </div>
@@ -258,20 +357,30 @@ export default function NewProductPage() {
 
           {/* Colores Disponibles */}
           <div className="card">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-              <Palette className="h-5 w-5 mr-2" />
-              Colores Disponibles
-            </h2>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
+                <Palette className="h-5 w-5 mr-2" />
+                Colores Disponibles
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowColorModal(true)}
+                className="btn btn-outline btn-sm flex items-center"
+              >
+                <Plus className="h-3 w-3 mr-1" />
+                Nuevo Color
+              </button>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
-              {availableColors.map((color) => (
-                <label key={color} className="flex items-center space-x-2 cursor-pointer">
+              {colors?.map((color) => (
+                <label key={color.id} className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
-                    value={color}
-                    defaultChecked={color === 'Azul'}
+                    value={color.id}
+                    defaultChecked={false}
                     className="rounded border-gray-300 text-claudina-primary focus:ring-claudina-primary"
                   />
-                  <span className="text-sm">{color}</span>
+                  <span className="text-sm">{color.name}</span>
                 </label>
               ))}
             </div>
@@ -308,6 +417,25 @@ export default function NewProductPage() {
             </div>
           </div>
         </form>
+
+        {/* Modales */}
+        <CreateCategoryModal
+          isOpen={showCategoryModal}
+          onClose={() => setShowCategoryModal(false)}
+          onSave={handleCreateCategory}
+        />
+        
+        <CreateSizeModal
+          isOpen={showSizeModal}
+          onClose={() => setShowSizeModal(false)}
+          onSave={handleCreateSize}
+        />
+        
+        <CreateColorModal
+          isOpen={showColorModal}
+          onClose={() => setShowColorModal(false)}
+          onSave={handleCreateColor}
+        />
       </div>
     </ProtectedRoute>
   );

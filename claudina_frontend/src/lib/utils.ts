@@ -1,69 +1,92 @@
+/**
+ * Utilidades comunes de la aplicación
+ */
+
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+/**
+ * Combina clases CSS de Tailwind de manera inteligente
+ */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Formatear moneda
-export function formatCurrency(amount: number): string {
+/**
+ * Formatea un precio como moneda argentina
+ */
+export function formatPrice(price: number): string {
   return new Intl.NumberFormat('es-AR', {
     style: 'currency',
     currency: 'ARS',
-  }).format(amount);
+    minimumFractionDigits: 2,
+  }).format(price);
 }
 
-// Formatear fecha
-export function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('es-AR', {
+/**
+ * Formatea una fecha en formato legible
+ */
+export function formatDate(date: string | Date): string {
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  return new Intl.DateTimeFormat('es-AR', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-  });
-}
-
-// Formatear fecha y hora
-export function formatDateTime(date: string): string {
-  return new Date(date).toLocaleString('es-AR', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  });
+  }).format(dateObj);
 }
 
-// Obtener el estado del pedido en español
-export function getOrderStatusText(status: string): string {
-  const statusMap: Record<string, string> = {
-    pending: 'Pendiente',
-    confirmed: 'Confirmado',
-    in_preparation: 'En preparación',
-    ready: 'Listo',
-    delivered: 'Entregado',
-    cancelled: 'Cancelado',
-  };
-  return statusMap[status] || status;
+/**
+ * Valida si un email tiene formato válido
+ */
+export function isValidEmail(email: string): boolean {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email);
 }
 
-// Obtener el color del estado del pedido
-export function getOrderStatusColor(status: string): string {
-  const colorMap: Record<string, string> = {
-    pending: 'bg-yellow-100 text-yellow-800',
-    confirmed: 'bg-blue-100 text-blue-800',
-    in_preparation: 'bg-orange-100 text-orange-800',
-    ready: 'bg-green-100 text-green-800',
-    delivered: 'bg-gray-100 text-gray-800',
-    cancelled: 'bg-red-100 text-red-800',
-  };
-  return colorMap[status] || 'bg-gray-100 text-gray-800';
+/**
+ * Valida si un teléfono tiene formato válido (Argentina)
+ */
+export function isValidPhone(phone: string): boolean {
+  const phoneRegex = /^(\+54|54)?[0-9]{10}$/;
+  return phoneRegex.test(phone.replace(/\s/g, ''));
 }
 
-// Obtener el rol del usuario en español
-export function getUserRoleText(role: string): string {
-  const roleMap: Record<string, string> = {
-    admin: 'Administrador',
-    operator: 'Operador',
+/**
+ * Genera un slug a partir de un texto
+ */
+export function generateSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .trim();
+}
+
+/**
+ * Capitaliza la primera letra de cada palabra
+ */
+export function capitalizeWords(text: string): string {
+  return text
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+/**
+ * Debounce function para optimizar llamadas a la API
+ */
+export function debounce<T extends (...args: any[]) => any>(
+  func: T,
+  wait: number
+): (...args: Parameters<T>) => void {
+  let timeout: NodeJS.Timeout;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func(...args), wait);
   };
-  return roleMap[role] || role;
 } 
