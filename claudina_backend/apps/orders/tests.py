@@ -4,7 +4,7 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 from decimal import Decimal
 from .models import Customer, Order, OrderItem
-from products.models import Category, Size, Color, Product, ProductVariant
+from apps.products.models import Category, Size, Color, Product, ProductVariant
 
 User = get_user_model()
 

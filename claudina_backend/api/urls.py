@@ -15,6 +15,7 @@ router.register(r'customers', views.CustomerViewSet)
 router.register(r'orders', views.OrderViewSet)
 
 urlpatterns = [
+    path('health/', views.health_check, name='health_check'),
     path('auth/user/', views.current_user, name='current_user'),
     path('auth/login/', views.login_view, name='login'),
     path('auth/login', views.login_view, name='login_no_slash'),  # Ruta sin barra final
@@ -24,5 +25,9 @@ urlpatterns = [
     path('test/simple/', views.test_simple_post, name='test_simple_post'),
     path('orders/create-simple/', views.create_order_simple, name='create_order_simple'),
     path('debug/', views.debug_endpoint, name='debug_endpoint'),
+    # Endpoints públicos para clientes
+    path('public/customers/', views.create_customer_public, name='create_customer_public'),
+    path('public/orders/', views.create_order_public, name='create_order_public'),
+    path('public/orders/tracking/<uuid:tracking_code>/', views.get_order_by_tracking_code, name='get_order_by_tracking_code'),
     path('', include(router.urls)),  # Mover el router al final
 ] 

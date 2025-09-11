@@ -8,6 +8,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
     path('orders/', include('apps.orders.urls')),
+    path('', include('apps.orders.tracking_urls')),  # URLs de seguimiento público
     # path('whatsapp/', include('whatsapp.urls')),  # Comentado temporalmente
     path('', RedirectView.as_view(url='/admin/', permanent=True)),
 ]

@@ -3,7 +3,7 @@ from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator
 from django.contrib.auth import get_user_model
 from django.db.models import Sum, F
-from products.models import Product, ProductVariant
+from apps.products.models import Product, ProductVariant
 import uuid
 from datetime import datetime
 
@@ -22,19 +22,13 @@ class Customer(models.Model):
     )
     email = models.EmailField(
         blank=True,
+        null=True,
         verbose_name=_('Email')
     )
     address = models.TextField(
         blank=True,
+        null=True,
         verbose_name=_('Dirección')
-    )
-    notes = models.TextField(
-        blank=True,
-        verbose_name=_('Notas')
-    )
-    is_active = models.BooleanField(
-        default=True,
-        verbose_name=_('Activo')
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
@@ -48,24 +42,34 @@ class Customer(models.Model):
     class Meta:
         verbose_name = _('Cliente')
         verbose_name_plural = _('Clientes')
-        ordering = ['name']
+        ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.name} - {self.phone}"
+        return f"{self.name} ({self.phone})"
 
 
 class Order(models.Model):
-    """Pedido de productos."""
-    class Status(models.TextChoices):
-        PENDING = 'pending', _('Pendiente')
-        CONFIRMED = 'confirmed', _('Confirmado')
-        IN_PREPARATION = 'in_preparation', _('En preparación')
-        READY = 'ready', _('Listo')
-        DELIVERED = 'delivered', _('Entregado')
-        CANCELLED = 'cancelled', _('Cancelado')
+    """Pedido del sistema."""
+    
+    STATUS_CHOICES = [
+        ('pending', _('Pendiente')),
+        ('paid', _('Pagado')),
+        ('confirmed', _('Confirmado')),
+        ('preparing', _('Preparando')),
+        ('ready', _('Listo para retirar')),
+        ('shipped', _('Enviado')),
+        ('delivered', _('Entregado')),
+        ('cancelled', _('Cancelado')),
+    ]
+
+    PAYMENT_METHOD_CHOICES = [
+        ('mercadopago', _('Mercado Pago')),
+        ('transfer', _('Transferencia bancaria')),
+        ('cash', _('Efectivo contra entrega')),
+    ]
 
     order_number = models.CharField(
-        max_length=50,
+        max_length=20,
         unique=True,
         verbose_name=_('Número de pedido')
     )
@@ -77,28 +81,38 @@ class Order(models.Model):
     )
     status = models.CharField(
         max_length=20,
-        choices=Status.choices,
-        default=Status.PENDING,
+        choices=STATUS_CHOICES,
+        default='pending',
         verbose_name=_('Estado')
     )
-    created_by = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='orders_created',
-        verbose_name=_('Creado por')
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PAYMENT_METHOD_CHOICES,
+        default='transfer',
+        verbose_name=_('Método de pago')
+    )
+    payment_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('pending', _('Pendiente')),
+            ('paid', _('Pagado')),
+            ('failed', _('Fallido')),
+        ],
+        default='pending',
+        verbose_name=_('Estado del pago')
+    )
+    total_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+        null=True,
+        blank=True,
+        verbose_name=_('Monto total')
     )
     notes = models.TextField(
         blank=True,
-        verbose_name=_('Notas')
-    )
-    delivery_date = models.DateField(
-        blank=True,
         null=True,
-        verbose_name=_('Fecha de entrega')
-    )
-    delivery_address = models.TextField(
-        blank=True,
-        verbose_name=_('Dirección de entrega')
+        verbose_name=_('Notas')
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
@@ -107,6 +121,11 @@ class Order(models.Model):
     updated_at = models.DateTimeField(
         auto_now=True,
         verbose_name=_('Fecha de actualización')
+    )
+    tracking_code = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        verbose_name=_('Código de seguimiento')
     )
 
     class Meta:
@@ -120,59 +139,48 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         if not self.order_number:
             # Generar número de pedido único
-            date_str = datetime.now().strftime('%Y%m%d')
-            random_suffix = str(uuid.uuid4())[:8]
-            self.order_number = f"PED-{date_str}-{random_suffix}"
+            today = datetime.now().strftime('%Y%m%d')
+            last_order = Order.objects.filter(
+                order_number__startswith=today
+            ).order_by('-order_number').first()
+            
+            if last_order:
+                last_number = int(last_order.order_number[-4:])
+                new_number = last_number + 1
+            else:
+                new_number = 1
+            
+            self.order_number = f"{today}-{new_number:04d}"
+        
         super().save(*args, **kwargs)
 
-    @property
-    def total_amount(self):
-        """Calcula el total del pedido."""
-        return self.items.aggregate(
-            total=Sum(F('quantity') * F('unit_price'))
-        )['total'] or 0
+    def calculate_total(self):
+        """Calcular el total del pedido basado en los items."""
+        total = sum(item.quantity * item.unit_price for item in self.items.all())
+        self.total_amount = total
+        return total
 
     @property
-    def total_items(self):
-        """Calcula el total de items en el pedido."""
-        return self.items.aggregate(
-            total=Sum('quantity')
-        )['total'] or 0
-
-    def can_cancel(self):
-        """Verifica si el pedido puede ser cancelado."""
-        return self.status in [self.Status.PENDING, self.Status.CONFIRMED]
-
-    def confirm_order(self):
-        """Confirma el pedido y descuenta stock."""
-        if self.status == self.Status.PENDING:
-            # Verificar stock disponible
-            for item in self.items.all():
-                if item.variant.stock < item.quantity:
-                    raise ValueError(f"Stock insuficiente para {item.variant}")
-            
-            # Descontar stock
-            for item in self.items.all():
-                item.variant.decrease_stock(item.quantity)
-            
-            self.status = self.Status.CONFIRMED
-            self.save()
-            return True
-        return False
+    def tracking_url(self):
+        """URL pública para seguimiento del pedido."""
+        from django.urls import reverse
+        return reverse('order_tracking', kwargs={'tracking_code': str(self.tracking_code)})
 
 
 class OrderItem(models.Model):
-    """Item individual de un pedido."""
+    """Item de un pedido."""
     order = models.ForeignKey(
         Order,
         on_delete=models.CASCADE,
         related_name='items',
         verbose_name=_('Pedido')
     )
-    variant = models.ForeignKey(
+    product_variant = models.ForeignKey(
         ProductVariant,
         on_delete=models.CASCADE,
-        verbose_name=_('Variante de producto')
+        null=True,
+        blank=True,
+        verbose_name=_('Variante del producto')
     )
     quantity = models.PositiveIntegerField(
         validators=[MinValueValidator(1)],
@@ -181,32 +189,82 @@ class OrderItem(models.Model):
     unit_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
+        validators=[MinValueValidator(0)],
         verbose_name=_('Precio unitario')
     )
-    notes = models.CharField(
-        max_length=200,
+    total_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
+        verbose_name=_('Precio total')
+    )
+
+    class Meta:
+        verbose_name = _('Item del pedido')
+        verbose_name_plural = _('Items del pedido')
+        unique_together = ['order', 'product_variant']
+
+    def __str__(self):
+        return f"{self.product_variant} x {self.quantity}"
+
+    def save(self, *args, **kwargs):
+        self.total_price = self.quantity * self.unit_price
+        super().save(*args, **kwargs)
+
+
+class OrderTracking(models.Model):
+    """Seguimiento de cambios de estado de pedidos."""
+    
+    order = models.ForeignKey(
+        Order,
+        on_delete=models.CASCADE,
+        related_name='tracking_events',
+        verbose_name=_('Pedido')
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Order.STATUS_CHOICES,
+        verbose_name=_('Estado')
+    )
+    notes = models.TextField(
         blank=True,
+        null=True,
         verbose_name=_('Notas')
     )
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name=_('Fecha de creación')
     )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name=_('Creado por')
+    )
 
     class Meta:
-        verbose_name = _('Item de pedido')
-        verbose_name_plural = _('Items de pedido')
-        ordering = ['order', 'variant']
+        verbose_name = _('Seguimiento de pedido')
+        verbose_name_plural = _('Seguimientos de pedidos')
+        ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.order.order_number} - {self.variant} x{self.quantity}"
-
-    @property
-    def total_price(self):
-        """Calcula el precio total del item."""
-        return self.quantity * self.unit_price
+        return f"{self.order.order_number} - {self.get_status_display()}"
 
     def save(self, *args, **kwargs):
-        if not self.unit_price:
-            self.unit_price = self.variant.product.price_unit
-        super().save(*args, **kwargs) 
+        # Crear notificación automática cuando cambie el estado
+        super().save(*args, **kwargs)
+        
+        # Enviar notificaciones
+        self.send_notifications()
+
+    def send_notifications(self):
+        """Envía notificaciones por email y WhatsApp."""
+        from .tasks import send_order_notification
+        
+        # Enviar notificación asíncrona
+        send_order_notification.delay(
+            self.order.id,
+            self.status,
+            self.notes or ''
+        )

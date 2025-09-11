@@ -8,7 +8,8 @@ import {
   Download,
   Search,
   Filter,
-  Loader2
+  Loader2,
+  RefreshCw
 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatCurrency, formatDate } from '@/lib/utils';
@@ -58,13 +59,23 @@ export default function OrdersPage() {
         {/* Header */}
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold text-gray-900">Pedidos</h1>
-          <button 
-            onClick={() => router.push('/orders/new')}
-            className="btn btn-primary flex items-center"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Nuevo Pedido
-          </button>
+          <div className="flex gap-2">
+            <button 
+              onClick={fetchOrders}
+              disabled={loading}
+              className="btn btn-secondary flex items-center"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              Actualizar
+            </button>
+            <button 
+              onClick={() => router.push('/orders/new')}
+              className="btn btn-primary flex items-center"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Nuevo Pedido
+            </button>
+          </div>
         </div>
 
         {/* Filtros */}

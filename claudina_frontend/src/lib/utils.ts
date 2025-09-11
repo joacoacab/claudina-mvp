@@ -24,6 +24,11 @@ export function formatPrice(price: number): string {
 }
 
 /**
+ * Alias para formatPrice (compatibilidad)
+ */
+export const formatCurrency = formatPrice;
+
+/**
  * Formatea una fecha en formato legible
  */
 export function formatDate(date: string | Date): string {

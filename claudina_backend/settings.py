@@ -62,7 +62,7 @@ ROOT_URLCONF = 'urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [BASE_DIR / 'templates'],
+        'DIRS': [BASE_DIR / 'templates', '/app/templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -79,7 +79,14 @@ WSGI_APPLICATION = 'wsgi.application'
 
 # Database
 DATABASES = {
-    'default': env.db('DATABASE_URL', default='postgres://claudina_user:claudina_password@db:5432/claudina_db')
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': env('DB_NAME', default='claudina_db'),
+        'USER': env('DB_USER', default='claudina_user'),
+        'PASSWORD': env('DB_PASSWORD', default='claudina_password'),
+        'HOST': env('DB_HOST', default='db'),
+        'PORT': env('DB_PORT', default='5432'),
+    }
 }
 
 # Password validation
@@ -212,13 +219,18 @@ else:
     SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
     SESSION_CACHE_ALIAS = 'default'
 
-# Email configuration (opcional)
+# Email configuration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = env('EMAIL_HOST', default='smtp.gmail.com')
-EMAIL_PORT = env.int('EMAIL_PORT', default=587)
-EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
+EMAIL_HOST = env('EMAIL_HOST', default='mailhog')  # MailHog en desarrollo
+EMAIL_PORT = env.int('EMAIL_PORT', default=1025)  # Puerto SMTP de MailHog
+EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=False)  # MailHog no usa TLS
+EMAIL_USE_SSL = env.bool('EMAIL_USE_SSL', default=False)
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@claudina.com')
+
+# Frontend URL para enlaces de seguimiento
+FRONTEND_URL = env('FRONTEND_URL', default='http://localhost:3000')
 
 # Logging
 LOGGING = {

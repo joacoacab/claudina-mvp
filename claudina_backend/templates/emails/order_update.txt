@@ -1,0 +1,26 @@
+Claudina - Actualización de Pedido
+=====================================
+
+Hola {{ order.customer.name }}!
+
+{{ message }}
+
+Estado: {{ status_display }}
+
+INFORMACIÓN DEL PEDIDO:
+- Número de pedido: {{ order.order_number }}
+- Estado actual: {{ status_display }}
+- Total: ${{ order.total_amount }}
+- Fecha: {{ order.created_at|date:"d/m/Y H:i" }}
+
+{% if notes %}
+NOTAS ADICIONALES:
+{{ notes }}
+{% endif %}
+
+Seguir pedido: {{ tracking_url }}
+
+Puedes seguir el estado de tu pedido en cualquier momento usando el enlace de arriba.
+
+Gracias por elegir Claudina! 💕
+Si tienes alguna pregunta, no dudes en contactarnos.

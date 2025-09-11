@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
-from products.models import Category, Size, Color, Product, ProductVariant
-from orders.models import Customer, Order, OrderItem
+from apps.products.models import Category, Size, Color, Product, ProductVariant
+from apps.orders.models import Customer, Order, OrderItem
 from decimal import Decimal
 
 User = get_user_model()

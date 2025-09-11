@@ -1,33 +1,42 @@
 from rest_framework import serializers
 from .models import Customer, Order, OrderItem
-from products.serializers import ProductVariantSerializer
+from apps.products.serializers import ProductVariantSerializer
+from apps.products.models import ProductVariant
 
 
 class CustomerSerializer(serializers.ModelSerializer):
     """Serializer para clientes."""
+    email = serializers.CharField(required=True, allow_blank=False)
     
     class Meta:
         model = Customer
         fields = [
-            'id', 'name', 'phone', 'email', 'address', 'notes',
-            'is_active', 'created_at', 'updated_at'
+            'id', 'name', 'phone', 'email', 'address',
+            'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
     """Serializer para items de pedido."""
-    variant = ProductVariantSerializer(read_only=True)
-    variant_id = serializers.IntegerField(write_only=True)
+    product_variant = ProductVariantSerializer(read_only=True)
+    product_variant_id = serializers.IntegerField(write_only=True)
     total_price = serializers.ReadOnlyField()
     
     class Meta:
         model = OrderItem
         fields = [
-            'id', 'variant', 'variant_id', 'quantity', 'unit_price',
-            'notes', 'total_price', 'created_at'
+            'id', 'product_variant', 'product_variant_id', 'quantity', 'unit_price',
+            'total_price'
         ]
-        read_only_fields = ['id', 'unit_price', 'total_price', 'created_at']
+        read_only_fields = ['id', 'unit_price', 'total_price']
+    
+    def create(self, validated_data):
+        """Crear item de pedido."""
+        product_variant_id = validated_data.pop('product_variant_id')
+        product_variant = ProductVariant.objects.get(id=product_variant_id)
+        validated_data['product_variant'] = product_variant
+        return super().create(validated_data)
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -36,20 +45,25 @@ class OrderSerializer(serializers.ModelSerializer):
     customer_id = serializers.IntegerField(write_only=True)
     items = OrderItemSerializer(many=True, read_only=True)
     total_amount = serializers.ReadOnlyField()
-    total_items = serializers.ReadOnlyField()
-    created_by = serializers.ReadOnlyField(source='created_by.username')
     
     class Meta:
         model = Order
         fields = [
             'id', 'order_number', 'customer', 'customer_id', 'status',
-            'notes', 'delivery_date', 'delivery_address', 'items',
-            'total_amount', 'total_items', 'created_by', 'created_at', 'updated_at'
+            'payment_method', 'payment_status', 'notes', 'items', 
+            'total_amount', 'tracking_code', 'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'id', 'order_number', 'total_amount', 'total_items',
-            'created_by', 'created_at', 'updated_at'
+            'id', 'order_number', 'total_amount', 'tracking_code',
+            'created_at', 'updated_at'
         ]
+    
+    def create(self, validated_data):
+        """Crear pedido."""
+        customer_id = validated_data.pop('customer_id')
+        customer = Customer.objects.get(id=customer_id)
+        validated_data['customer'] = customer
+        return super().create(validated_data)
 
 
 class OrderDetailSerializer(OrderSerializer):
@@ -70,21 +84,22 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = [
-            'customer_id', 'status', 'notes', 'delivery_date',
-            'delivery_address', 'items'
+            'customer_id', 'status', 'notes', 'items'
         ]
     
     def create(self, validated_data):
         items_data = validated_data.pop('items')
-        # Asegurar que customer_id se convierta a customer
+        # Convertir customer_id a customer
         if 'customer_id' in validated_data:
-            validated_data['customer_id'] = validated_data['customer_id']
+            customer_id = validated_data.pop('customer_id')
+            customer = Customer.objects.get(id=customer_id)
+            validated_data['customer'] = customer
         order = Order.objects.create(**validated_data)
         
         for item_data in items_data:
             OrderItem.objects.create(
                 order=order,
-                variant_id=item_data['variant_id'],
+                product_variant_id=item_data['variant_id'],
                 quantity=item_data['quantity'],
                 notes=item_data.get('notes', '')
             )

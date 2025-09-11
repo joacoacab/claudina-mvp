@@ -18,8 +18,8 @@ def generate_order_pdf(order_id):
     Genera un PDF del pedido usando reportlab.
     """
     try:
-        order = Order.objects.select_related('customer', 'created_by').prefetch_related(
-            'items__variant__product', 'items__variant__size', 'items__variant__color'
+        order = Order.objects.select_related('customer').prefetch_related(
+            'items__product_variant__product', 'items__product_variant__size', 'items__product_variant__color'
         ).get(id=order_id)
     except Order.DoesNotExist:
         return None
@@ -74,13 +74,14 @@ def generate_order_pdf(order_id):
     order_info = [
         ['Estado:', order.get_status_display()],
         ['Fecha de creación:', order.created_at.strftime('%d/%m/%Y %H:%M')],
-        ['Creado por:', order.created_by.get_full_name() or order.created_by.username],
+        # ['Creado por:', order.created_by.get_full_name() or order.created_by.username], # Campo removido
     ]
     
-    if order.delivery_date:
-        order_info.append(['Fecha de entrega:', order.delivery_date.strftime('%d/%m/%Y')])
-    if order.delivery_address:
-        order_info.append(['Dirección de entrega:', order.delivery_address])
+    # Campos de entrega removidos del modelo
+    # if order.delivery_date:
+    #     order_info.append(['Fecha de entrega:', order.delivery_date.strftime('%d/%m/%Y')])
+    # if order.delivery_address:
+    #     order_info.append(['Dirección de entrega:', order.delivery_address])
     
     order_table = Table(order_info, colWidths=[2*inch, 4*inch])
     order_table.setStyle(TableStyle([
@@ -106,11 +107,11 @@ def generate_order_pdf(order_id):
         
         # Datos de los items
         for item in order.items.all():
-            variant = item.variant
+            product_variant = item.product_variant
             data.append([
-                variant.product.name,
-                variant.size.name,
-                variant.color.name,
+                product_variant.product.name,
+                product_variant.size.name,
+                product_variant.color.name,
                 str(item.quantity),
                 f"${item.unit_price:,.2f}",
                 f"${item.total_price:,.2f}"
@@ -181,8 +182,8 @@ def generate_order_pdf_template(order_id):
     Genera un PDF usando una plantilla HTML (alternativa).
     """
     try:
-        order = Order.objects.select_related('customer', 'created_by').prefetch_related(
-            'items__variant__product', 'items__variant__size', 'items__variant__color'
+        order = Order.objects.select_related('customer').prefetch_related(
+            'items__product_variant__product', 'items__product_variant__size', 'items__product_variant__color'
         ).get(id=order_id)
     except Order.DoesNotExist:
         return None

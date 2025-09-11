@@ -2,8 +2,8 @@ from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
-from django.views.decorators.csrf import csrf_exempt
 from rest_framework.authentication import SessionAuthentication
+from django.utils import timezone
 from apps.users.models import User
 from apps.users.serializers import UserSerializer, UserCreateSerializer, UserUpdateSerializer
 from apps.products.models import Category, Size, Color, Product, ProductVariant
@@ -113,12 +113,12 @@ class CustomerViewSet(viewsets.ModelViewSet):
 
 class OrderViewSet(viewsets.ModelViewSet):
     """ViewSet para pedidos."""
-    queryset = Order.objects.select_related('customer', 'created_by').prefetch_related('items')
+    queryset = Order.objects.select_related('customer').prefetch_related('items')
     serializer_class = OrderSerializer
     authentication_classes = [SessionAuthentication]
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['status', 'customer', 'created_by']
+    filterset_fields = ['status', 'customer']
     search_fields = ['order_number', 'customer__name', 'customer__phone']
     ordering_fields = ['order_number', 'created_at', 'total_amount']
     ordering = ['-created_at']
@@ -214,8 +214,8 @@ def test_auth(request):
 def test_create_order(request):
     """Endpoint de prueba para crear órdenes."""
     try:
-        from orders.models import Order, Customer
-        from orders.serializers import OrderCreateSerializer
+        from apps.orders.models import Order, Customer
+        from apps.orders.serializers import OrderCreateSerializer
         
         # Verificar que el usuario esté autenticado
         if not request.user.is_authenticated:
@@ -277,7 +277,7 @@ def create_order_simple(request):
             return JsonResponse({'error': 'Usuario no autenticado'}, status=401)
         
         data = json.loads(request.body)
-        from orders.models import Order, Customer, OrderItem
+        from apps.orders.models import Order, Customer, OrderItem
         
         # Verificar que hay al menos un cliente
         customer = Customer.objects.first()
@@ -328,4 +328,154 @@ def debug_endpoint(request):
         except:
             debug_info['body'] = str(request.body)
     
-    return JsonResponse(debug_info) 
+    return JsonResponse(debug_info)
+
+
+@api_view(['GET'])
+@permission_classes([])
+def health_check(request):
+    """Endpoint de verificación de salud del sistema."""
+    return Response({
+        'status': 'healthy',
+        'message': 'Sistema funcionando correctamente',
+        'timestamp': timezone.now().isoformat()
+    })
+
+@api_view(['POST'])
+@permission_classes([])
+def create_customer_public(request):
+    """Endpoint público para crear clientes."""
+    from apps.orders.serializers import CustomerSerializer
+    
+    serializer = CustomerSerializer(data=request.data)
+    if serializer.is_valid():
+        customer = serializer.save()
+        return Response(serializer.data, status=201)
+    return Response(serializer.errors, status=400)
+
+@api_view(['POST'])
+@permission_classes([])
+def create_order_public(request):
+    """Endpoint público para crear pedidos."""
+    from apps.orders.models import Order, OrderItem, Customer
+    from apps.products.models import ProductVariant
+    from django.core.mail import send_mail
+    from django.template.loader import render_to_string
+    from django.db import transaction
+    import logging
+    
+    logger = logging.getLogger(__name__)
+    
+    try:
+        # Validar datos del request
+        data = request.data
+        customer_id = data.get('customer_id')
+        status = data.get('status', 'pending')
+        notes = data.get('notes', '')
+        items = data.get('items', [])
+        
+        if not customer_id:
+            return Response({'error': 'customer_id es requerido'}, status=400)
+        
+        if not items:
+            return Response({'error': 'items es requerido'}, status=400)
+        
+        # Obtener cliente
+        try:
+            customer = Customer.objects.get(id=customer_id)
+        except Customer.DoesNotExist:
+            return Response({'error': 'Cliente no encontrado'}, status=400)
+        
+        # Crear pedido con transacción
+        with transaction.atomic():
+            order = Order.objects.create(
+                customer=customer,
+                status=status,
+                notes=notes
+            )
+            
+            # Crear items del pedido
+            created_items = []
+            for item_data in items:
+                variant_id = item_data.get('variant_id')
+                quantity = item_data.get('quantity', 1)
+                
+                if not variant_id or quantity <= 0:
+                    continue
+                    
+                try:
+                    variant = ProductVariant.objects.get(id=variant_id)
+                    order_item = OrderItem.objects.create(
+                        order=order,
+                        product_variant=variant,
+                        quantity=quantity
+                    )
+                    created_items.append(order_item)
+                except ProductVariant.DoesNotExist:
+                    logger.warning(f"ProductVariant {variant_id} no encontrado")
+                    continue
+            
+            if not created_items:
+                return Response({'error': 'No se pudieron crear items válidos'}, status=400)
+            
+            # Calcular total
+            order.calculate_total()
+            order.save()
+        
+        # Enviar notificación de pedido creado
+        try:
+            html_message = render_to_string('orders/order_update.html', {
+                'order': order,
+                'status': 'pending',
+                'message': 'Tu pedido ha sido creado exitosamente.'
+            })
+            
+            send_mail(
+                subject=f'Actualización de pedido {order.order_number}',
+                message='Tu pedido ha sido creado exitosamente.',
+                from_email='noreply@claudina.com',
+                recipient_list=[order.customer.email],
+                html_message=html_message,
+                fail_silently=False
+            )
+            logger.info(f"Email enviado para pedido {order.order_number}")
+        except Exception as e:
+            logger.error(f"Error enviando email: {e}")
+        
+        # Retornar datos del pedido
+        return Response({
+            'id': order.id,
+            'order_number': order.order_number,
+            'tracking_code': str(order.tracking_code),
+            'status': order.status,
+            'total_amount': str(order.total_amount),
+            'customer': {
+                'id': order.customer.id,
+                'name': order.customer.name,
+                'email': order.customer.email
+            }
+        }, status=201)
+        
+    except Exception as e:
+        logger.error(f"Error creando pedido: {e}")
+        return Response({'error': 'Error interno del servidor'}, status=500)
+
+@api_view(['GET'])
+@permission_classes([])
+def get_order_by_tracking_code(request, tracking_code):
+    """Endpoint público para obtener pedido por código de seguimiento."""
+    from apps.orders.models import Order
+    from apps.orders.serializers import OrderSerializer
+    
+    try:
+        order = Order.objects.select_related('customer').prefetch_related(
+            'items__product_variant__product',
+            'items__product_variant__size', 
+            'items__product_variant__color',
+            'tracking_events'
+        ).get(tracking_code=tracking_code)
+        
+        serializer = OrderSerializer(order)
+        return Response(serializer.data)
+    except Order.DoesNotExist:
+        return Response({'error': 'Pedido no encontrado'}, status=404) 

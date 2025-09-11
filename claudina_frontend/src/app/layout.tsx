@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ToastProvider } from '@/contexts/ToastContext';
+import { CartProvider } from '@/contexts/CartContext';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -25,7 +26,9 @@ export default function RootLayout({
         <div className="min-h-screen bg-gray-50">
           <AuthProvider>
             <ToastProvider>
-              {children}
+              <CartProvider>
+                {children}
+              </CartProvider>
             </ToastProvider>
           </AuthProvider>
         </div>
