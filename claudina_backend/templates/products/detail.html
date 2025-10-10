@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name|default:product.title }} — Claudina{% endblock %}
+{% block content %}
+  <a href="/productos/">&larr; Volver</a>
+  <h1>{{ product.name|default:product.title }}</h1>
+  {% if product.description %}<p>{{ product.description }}</p>{% endif %}
+  {% if product.price %}<p><strong>Precio:</strong> ${{ product.price }}</p>{% endif %}
+
+  <!-- placeholder para variantes si existen -->
+  {% if product.variants.all %}
+    {% with vars=product.variants.all %}
+      {% if vars %}
+        <h3>Variantes</h3>
+        <ul>
+          {% for v in vars %}
+            <li>{{ v.sku|default:"SKU" }}{% if v.attributes_json %} — {{ v.attributes_json }}{% endif %}{% if v.price %} — ${{ v.price }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
+{% endblock %}

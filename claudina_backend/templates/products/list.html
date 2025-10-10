@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Catálogo — Claudina{% endblock %}
+{% block content %}
+  <h1>Catálogo</h1>
+  {% if products %}
+    <ul>
+      {% for p in products %}
+        <li>
+          <a href="/productos/{{ p.id }}/">
+            {{ p.name|default:p.title|default:"Producto" }}
+          </a>
+          {% if p.price %} — ${{ p.price }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Sin productos por ahora.</p>
+  {% endif %}
+{% endblock %}
