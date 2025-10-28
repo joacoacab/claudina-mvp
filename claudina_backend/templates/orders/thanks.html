@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}¡Gracias por tu compra! - Claudina{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto; text-align: center; padding: 2rem;">
+    <div style="background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; padding: 2rem; margin-bottom: 2rem;">
+        <h1 style="color: #155724; margin: 0 0 1rem 0;">¡Pedido Confirmado!</h1>
+        <p style="color: #155724; margin: 0; font-size: 1.1em;">
+            Tu pedido ha sido recibido correctamente. Te contactaremos pronto para coordinar el pago y la entrega.
+        </p>
+    </div>
+    
+    <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem;">
+        <h2 style="margin: 0 0 1rem 0; color: #333;">Detalles del Pedido</h2>
+        
+        <div style="text-align: left; background-color: white; padding: 1rem; border-radius: 4px; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Número de pedido:</strong>
+                <span>{{ order.order_number }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Cliente:</strong>
+                <span>{{ order.customer.name }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Teléfono:</strong>
+                <span>{{ order.customer.phone }}</span>
+            </div>
+            {% if order.customer.email %}
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Email:</strong>
+                <span>{{ order.customer.email }}</span>
+            </div>
+            {% endif %}
+            {% if order.customer.address %}
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Dirección:</strong>
+                <span>{{ order.customer.address }}</span>
+            </div>
+            {% endif %}
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Total:</strong>
+                <span style="font-size: 1.2em; font-weight: bold; color: #007bff;">${{ order.total_amount }}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <strong>Estado:</strong>
+                <span style="color: #856404; background-color: #fff3cd; padding: 0.25rem 0.5rem; border-radius: 4px;">
+                    {{ order.get_status_display }}
+                </span>
+            </div>
+        </div>
+        
+        <div style="text-align: left;">
+            <h3 style="margin: 0 0 0.5rem 0; color: #333;">Items del pedido:</h3>
+            {% for item in order.items.all %}
+                <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #eee;">
+                    <div>
+                        <strong>{{ item.product_variant.product.name }}</strong><br>
+                        <small>{{ item.product_variant.size.name }} - {{ item.product_variant.color.name }}</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <div>{{ item.quantity }} x ${{ item.unit_price }}</div>
+                        <div><strong>${{ item.total_price }}</strong></div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        {% if order.notes %}
+        <div style="margin-top: 1rem; text-align: left;">
+            <h3 style="margin: 0 0 0.5rem 0; color: #333;">Notas:</h3>
+            <div style="background-color: white; padding: 1rem; border-radius: 4px; border-left: 4px solid #007bff;">
+                {{ order.notes|linebreaks }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div style="background-color: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem;">
+        <h3 style="margin: 0 0 1rem 0; color: #0c5460;">Próximos pasos</h3>
+        <div style="text-align: left; color: #0c5460;">
+            <p style="margin: 0 0 0.5rem 0;">1. <strong>Te contactaremos</strong> en las próximas horas para coordinar el pago</p>
+            <p style="margin: 0 0 0.5rem 0;">2. <strong>Métodos de pago:</strong> Transferencia bancaria o efectivo contra entrega</p>
+            <p style="margin: 0;">3. <strong>Entrega:</strong> Coordinaremos la entrega una vez confirmado el pago</p>
+        </div>
+    </div>
+    
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/" style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #007bff; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">
+            Seguir Comprando
+        </a>
+        <a href="{% url 'order_tracking' tracking_code=order.tracking_code %}" style="display: inline-block; padding: 0.75rem 1.5rem; background-color: #6c757d; color: white; text-decoration: none; border-radius: 4px; font-weight: bold;">
+            Seguir Pedido
+        </a>
+    </div>
+    
+    <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #eee; color: #666; font-size: 0.9em;">
+        <p>¿Tienes alguna pregunta? Contáctanos al teléfono que figura en tu pedido.</p>
+    </div>
+</div>
+{% endblock %}

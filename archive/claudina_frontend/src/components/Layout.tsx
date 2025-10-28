@@ -25,13 +25,19 @@ const navigation = [
   { name: 'Pedidos', href: '/orders', icon: ShoppingBag },
   { name: 'Productos', href: '/products', icon: Package },
   { name: 'Clientes', href: '/customers', icon: Users },
+  { name: 'Tienda', href: '/cliente', icon: ShoppingBag },
 ];
 
 export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated, isLoading } = useAuth();
+
+  // Si no está autenticado, mostrar solo el contenido sin layout
+  if (!isAuthenticated || isLoading) {
+    return <>{children}</>;
+  }
 
   const handleLogout = () => {
     logout();

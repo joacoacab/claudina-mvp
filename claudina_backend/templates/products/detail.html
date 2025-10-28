@@ -1,22 +1,35 @@
 {% extends "base.html" %}
-{% block title %}{{ product.name|default:product.title }} — Claudina{% endblock %}
+{% block title %}{{ product.name }} — Claudina{% endblock %}
 {% block content %}
   <a href="/productos/">&larr; Volver</a>
-  <h1>{{ product.name|default:product.title }}</h1>
+  <h1>{{ product.name }}</h1>
   {% if product.description %}<p>{{ product.description }}</p>{% endif %}
-  {% if product.price %}<p><strong>Precio:</strong> ${{ product.price }}</p>{% endif %}
+  {% if product.price_unit %}<p><strong>Precio:</strong> ${{ product.price_unit }}</p>{% endif %}
 
-  <!-- placeholder para variantes si existen -->
+  <!-- Variantes disponibles -->
   {% if product.variants.all %}
-    {% with vars=product.variants.all %}
-      {% if vars %}
-        <h3>Variantes</h3>
-        <ul>
-          {% for v in vars %}
-            <li>{{ v.sku|default:"SKU" }}{% if v.attributes_json %} — {{ v.attributes_json }}{% endif %}{% if v.price %} — ${{ v.price }}{% endif %}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
+    <h3>Variantes Disponibles</h3>
+    <ul>
+      {% for variant in product.variants.all %}
+        <li>
+          <strong>{{ variant.size.name }} - {{ variant.color.name }}</strong>
+          {% if variant.stock > 0 %}
+            <span style="color: green;">(Stock: {{ variant.stock }})</span>
+            <form method="post" action="/cart/add/" style="display: inline; margin-left: 1rem;">
+              {% csrf_token %}
+              <input type="hidden" name="variant_id" value="{{ variant.id }}">
+              <input type="number" name="quantity" value="1" min="1" max="{{ variant.stock }}" style="width: 60px;">
+              <button type="submit" style="background: #007bff; color: white; border: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
+                Agregar al carrito
+              </button>
+            </form>
+          {% else %}
+            <span style="color: red;">(Sin stock)</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No hay variantes disponibles.</p>
   {% endif %}
 {% endblock %}

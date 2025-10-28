@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Search, Package, ShoppingCart, User, Phone, Mail, MapPin } from 'lucide-react';
-import { useProducts } from '@/hooks/useProducts';
+import { usePublicProducts } from '@/hooks/usePublicProducts';
 import { useCart } from '@/contexts/CartContext';
 import { formatCurrency } from '@/lib/utils';
 
 export default function ClientePage() {
-  const { products, fetchProducts } = useProducts();
+  const { products, fetchProducts } = usePublicProducts();
   const { cart, addToCart, removeFromCart, updateQuantity, getTotalPrice } = useCart();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');

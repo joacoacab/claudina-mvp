@@ -5,9 +5,12 @@ export interface User {
   email: string;
   first_name: string;
   last_name: string;
-  role: 'admin' | 'operator';
+  role?: 'admin' | 'operator';
   phone?: string;
   is_active: boolean;
+  is_verified: boolean;
+  phone_verified: boolean;
+  is_approved: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -107,7 +110,7 @@ export interface Order {
 
 // Tipos de autenticación
 export interface LoginCredentials {
-  username: string;
+  username_or_email: string;
   password: string;
 }
 

@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import { CartProvider } from '@/contexts/CartContext';
+import Layout from '@/components/Layout';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -23,15 +24,15 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className={inter.className}>
-        <div className="min-h-screen bg-gray-50">
-          <AuthProvider>
-            <ToastProvider>
-              <CartProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <CartProvider>
+              <Layout>
                 {children}
-              </CartProvider>
-            </ToastProvider>
-          </AuthProvider>
-        </div>
+              </Layout>
+            </CartProvider>
+          </ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -16,6 +16,19 @@ api.interceptors.request.use(
     // Agregar headers de autenticación
     config.withCredentials = true;
     
+    // Agregar token JWT si está disponible
+    const authData = localStorage.getItem('claudina-auth');
+    if (authData) {
+      try {
+        const parsed = JSON.parse(authData);
+        if (parsed.state?.accessToken) {
+          config.headers.Authorization = `Bearer ${parsed.state.accessToken}`;
+        }
+      } catch (error) {
+        console.warn('Error parsing auth data:', error);
+      }
+    }
+    
     // Para Django con autenticación por sesión, necesitamos manejar CSRF
     // Pero no para el endpoint de login que ya está exento de CSRF
     if ((config.method === 'post' || config.method === 'put' || config.method === 'patch' || config.method === 'delete') 
@@ -125,6 +138,19 @@ export const productService = {
 
   getCategories: async (): Promise<ApiResponse<any>> => {
     const response = await api.get('/categories/');
+    return response.data;
+  },
+};
+
+// Servicio público de productos (sin autenticación)
+export const publicProductService = {
+  getProducts: async (params?: any): Promise<any[]> => {
+    const response = await api.get('/public/products/', { params });
+    return response.data;
+  },
+
+  getProduct: async (id: number): Promise<any> => {
+    const response = await api.get(`/public/products/${id}/`);
     return response.data;
   },
 

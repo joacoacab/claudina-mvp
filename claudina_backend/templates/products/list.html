@@ -7,9 +7,9 @@
       {% for p in products %}
         <li>
           <a href="/productos/{{ p.id }}/">
-            {{ p.name|default:p.title|default:"Producto" }}
+            {{ p.name|default:"Producto" }}
           </a>
-          {% if p.price %} — ${{ p.price }}{% endif %}
+          {% if p.price_unit %} — ${{ p.price_unit }}{% endif %}
         </li>
       {% endfor %}
     </ul>

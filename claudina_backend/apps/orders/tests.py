@@ -207,4 +207,141 @@ class OrderAPITest(APITestCase):
         
         order = Order.objects.first()
         self.assertEqual(order.customer, self.customer)
-        self.assertEqual(order.items.count(), 1) 
+        self.assertEqual(order.items.count(), 1)
+
+
+class CheckoutTest(TestCase):
+    """Tests para el checkout."""
+    
+    def setUp(self):
+        self.category = Category.objects.create(name='Remeras')
+        self.size = Size.objects.create(name='L')
+        self.color = Color.objects.create(name='Azul')
+        self.product = Product.objects.create(
+            name='Remera Básica',
+            category=self.category,
+            price_unit=1500.00
+        )
+        self.variant = ProductVariant.objects.create(
+            product=self.product,
+            size=self.size,
+            color=self.color,
+            stock=50
+        )
+    
+    def test_checkout_get_with_empty_cart(self):
+        """Test GET checkout con carrito vacío."""
+        response = self.client.get('/orders/checkout/')
+        self.assertEqual(response.status_code, 302)  # Redirect a productos
+    
+    def test_checkout_get_with_cart_items(self):
+        """Test GET checkout con items en carrito."""
+        # Simular carrito en sesión
+        session = self.client.session
+        session['cart'] = [
+            {
+                'variant_id': self.variant.id,
+                'quantity': 2
+            }
+        ]
+        session.save()
+        
+        response = self.client.get('/orders/checkout/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Remera Básica')
+        self.assertContains(response, '3000')  # 2 * 1500
+    
+    def test_checkout_post_success(self):
+        """Test POST checkout exitoso."""
+        # Simular carrito en sesión
+        session = self.client.session
+        session['cart'] = [
+            {
+                'variant_id': self.variant.id,
+                'quantity': 2
+            }
+        ]
+        session.save()
+        
+        data = {
+            'name': 'Juan Pérez',
+            'phone': '1234567890',
+            'email': 'juan@example.com',
+            'address': 'Calle 123',
+            'notes': 'Entregar por la tarde'
+        }
+        
+        response = self.client.post('/orders/checkout/', data)
+        self.assertEqual(response.status_code, 302)  # Redirect a thanks
+        
+        # Verificar que se creó la orden
+        self.assertEqual(Order.objects.count(), 1)
+        order = Order.objects.first()
+        self.assertEqual(order.customer.name, 'Juan Pérez')
+        self.assertEqual(order.customer.phone, '1234567890')
+        self.assertEqual(order.items.count(), 1)
+        self.assertEqual(order.total_amount, Decimal('3000.00'))
+        
+        # Verificar que se vació el carrito
+        session = self.client.session
+        self.assertEqual(session.get('cart', []), [])
+    
+    def test_checkout_post_missing_required_fields(self):
+        """Test POST checkout con campos obligatorios faltantes."""
+        # Simular carrito en sesión
+        session = self.client.session
+        session['cart'] = [
+            {
+                'variant_id': self.variant.id,
+                'quantity': 2
+            }
+        ]
+        session.save()
+        
+        data = {
+            'name': '',  # Campo obligatorio vacío
+            'phone': '1234567890',
+        }
+        
+        response = self.client.post('/orders/checkout/', data)
+        self.assertEqual(response.status_code, 200)  # Vuelve al formulario
+        self.assertContains(response, 'El nombre es obligatorio')
+        
+        # Verificar que NO se creó la orden
+        self.assertEqual(Order.objects.count(), 0)
+    
+    def test_checkout_thanks_view(self):
+        """Test vista de agradecimiento."""
+        # Crear orden de prueba
+        customer = Customer.objects.create(
+            name='Juan Pérez',
+            phone='1234567890'
+        )
+        order = Order.objects.create(
+            customer=customer,
+            total_amount=Decimal('3000.00')
+        )
+        
+        response = self.client.get(f'/orders/checkout/thanks/{order.id}/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, order.order_number)
+        self.assertContains(response, 'Juan Pérez')
+    
+    def test_cart_badge_view(self):
+        """Test vista del badge del carrito."""
+        # Sin carrito
+        response = self.client.get('/orders/cart/badge/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['count'], 0)
+        
+        # Con carrito
+        session = self.client.session
+        session['cart'] = [
+            {'variant_id': 1, 'quantity': 2},
+            {'variant_id': 2, 'quantity': 1}
+        ]
+        session.save()
+        
+        response = self.client.get('/orders/cart/badge/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['count'], 3)  # 2 + 1 

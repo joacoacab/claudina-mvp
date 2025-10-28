@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="es">
 <head>
+    <script>
+        // Enviar CSRF en requests HTMX
+        document.addEventListener('htmx:configRequest', (e) => {
+          const m = document.cookie.match(/csrftoken=([^;]+)/);
+          if (m) e.detail.headers['X-CSRFToken'] = m[1];
+        });
+      </script>
   <meta charset="utf-8" />
   <title>{% block title %}Claudina{% endblock %}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,9 +17,14 @@
   <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
 <body>
-  <header style="padding:1rem;border-bottom:1px solid #eee">
-    <a href="/"><strong>Claudina</strong></a>
-  </header>
+    <header style="padding:1rem;border-bottom:1px solid #eee;display:flex;gap:1rem;align-items:center">
+        <a href="/"><strong>Claudina</strong></a>
+        <a href="/orders/cart/">Carrito <span id="cart-badge"
+              hx-get="/orders/cart/badge/"
+              hx-trigger="load"
+              hx-swap="outerHTML">0</span></a>
+      </header>
+      <form style="display:none">{% csrf_token %}</form>
   <main style="padding:1rem">
     {% block content %}{% endblock %}
   </main>

@@ -408,7 +408,8 @@ def create_order_public(request):
                     order_item = OrderItem.objects.create(
                         order=order,
                         product_variant=variant,
-                        quantity=quantity
+                        quantity=quantity,
+                        unit_price=variant.product.price_unit
                     )
                     created_items.append(order_item)
                 except ProductVariant.DoesNotExist:
@@ -459,6 +460,35 @@ def create_order_public(request):
     except Exception as e:
         logger.error(f"Error creando pedido: {e}")
         return Response({'error': 'Error interno del servidor'}, status=500)
+
+@api_view(['GET'])
+@permission_classes([])
+def get_products_public(request):
+    """Obtener productos públicos (sin autenticación)."""
+    products = Product.objects.select_related('category').prefetch_related('variants__size', 'variants__color').filter(is_active=True)
+    
+    # Aplicar filtros básicos
+    category_id = request.GET.get('category')
+    if category_id:
+        products = products.filter(category_id=category_id)
+    
+    search = request.GET.get('search')
+    if search:
+        products = products.filter(name__icontains=search)
+    
+    serializer = ProductSerializer(products, many=True)
+    return Response(serializer.data)
+
+@api_view(['GET'])
+@permission_classes([])
+def get_product_public(request, pk):
+    """Obtener producto específico (público)."""
+    try:
+        product = Product.objects.select_related('category').prefetch_related('variants__size', 'variants__color').get(pk=pk, is_active=True)
+        serializer = ProductDetailSerializer(product)
+        return Response(serializer.data)
+    except Product.DoesNotExist:
+        return Response({'error': 'Producto no encontrado'}, status=404)
 
 @api_view(['GET'])
 @permission_classes([])

@@ -11,7 +11,6 @@ import {
   Loader2,
   RefreshCw
 } from 'lucide-react';
-import ProtectedRoute from '@/components/ProtectedRoute';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useOrders } from '@/hooks/useOrders';
 
@@ -54,7 +53,7 @@ export default function OrdersPage() {
   }
 
   return (
-    <ProtectedRoute>
+    <div>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex justify-between items-center">
@@ -202,6 +201,6 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
-    </ProtectedRoute>
+    </div>
   );
 } 
